@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arbitre — Jori' Quizz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#111827;color:#f9fafb;min-height:100vh;}
+
+/* ── SETUP ── */
+#setup{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;padding:2rem;}
+#setup h1{font-size:32px;font-weight:900;color:#fbbf24;}
+.setup-eq{display:flex;flex-direction:column;gap:9px;width:100%;max-width:480px;}
+.setup-row{display:flex;gap:8px;align-items:center;}
+.setup-row input{flex:1;padding:11px 13px;border-radius:11px;border:2px solid #374151;background:#1f2937;color:#f9fafb;font-size:16px;font-weight:700;outline:none;}
+.setup-row input:focus{border-color:#fbbf24;}
+.color-pick{display:flex;gap:5px;align-items:center;}
+.color-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:transform .1s,border-color .1s;flex-shrink:0;}
+.color-dot:hover{transform:scale(1.15);}
+.color-dot.selected{border-color:#fbbf24;transform:scale(1.2);}
+.btn-rm{background:#7f1d1d;border:none;border-radius:9px;padding:9px 13px;color:#fca5a5;font-size:15px;cursor:pointer;}
+.btn-add{background:#374151;border:none;border-radius:9px;padding:9px 18px;color:#9ca3af;font-size:14px;cursor:pointer;}
+.btn-add:hover{background:#4b5563;color:#f9fafb;}
+.btn-start{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1a1a1a;border:none;border-radius:13px;padding:14px;font-size:19px;font-weight:900;cursor:pointer;width:100%;max-width:480px;}
+.ws-row{display:flex;align-items:center;gap:5px;font-size:12px;color:#6b7280;}
+.dot{width:7px;height:7px;border-radius:50%;background:#ef4444;}.dot.ok{background:#34d399;}
+
+/* ── ARBITRE ── */
+#arbitre{display:none;flex-direction:column;min-height:100vh;}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:#1f2937;border-bottom:2px solid #374151;flex-wrap:wrap;gap:7px;}
+.top-bar h1{font-size:18px;font-weight:900;color:#fbbf24;}
+.lien-rapide{display:inline-block;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;background:#111827;color:#9ca3af;border:1px solid #374151;text-decoration:none;transition:all .15s;}
+.lien-rapide:hover{background:#374151;color:#f9fafb;border-color:#fbbf24;}
+.scores-glob{display:flex;gap:7px;padding:9px 13px;background:#1f2937;border-bottom:1px solid #374151;flex-wrap:wrap;align-items:center;}
+.sc-b{padding:6px 13px;border-radius:9px;font-size:15px;font-weight:800;}
+.btn-reinit{background:#7f1d1d;border:none;border-radius:9px;padding:6px 13px;color:#fca5a5;font-size:12px;font-weight:700;cursor:pointer;margin-left:auto;}
+.btn-reinit:hover{background:#991b1b;}
+.sec{padding:9px 13px;}
+.sec-t{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+
+/* ── GRILLE ÉPREUVES (3× plus grosse) ── */
+.ep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.ep-btn{border:none;border-radius:12px;padding:24px 8px;font-size:18px;font-weight:800;cursor:pointer;text-align:center;background:#1f2937;color:#9ca3af;border:2px solid #374151;line-height:1.3;transition:all .15s;}
+.ep-btn:hover{border-color:#fbbf24;color:#fbbf24;}
+.ep-btn.active{background:#fbbf24;color:#111;border-color:#fbbf24;}
+.ep-btn.done{color:#fff;}
+.ep-btn small{font-size:12px;font-weight:600;display:block;margin-top:4px;opacity:.85;}
+
+#ep-panel{display:none;border-top:2px solid #374151;}
+.ep-pnom{padding:9px 13px 3px;font-size:13px;font-weight:800;color:#fbbf24;}
+.ep-sec{display:none;padding:9px 13px;border-bottom:1px solid #374151;}
+.cat-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:10px;}
+.btn-cat{border:none;border-radius:11px;padding:22px 14px;font-size:22px;font-weight:800;cursor:pointer;color:#fff;transition:filter .15s;}
+.btn-cat:hover{filter:brightness(1.1);}
+.btn-f{background:#16a34a;}.btn-i{background:#ea580c;}.btn-d{background:#dc2626;}
+.btn-violet{background:#7c3aed;}.btn-bleu{background:#2563eb;}.btn-orange{background:#d97706;}
+.q-card,.m-card,.d-card{background:#1f2937;border-radius:13px;padding:13px;border:2px solid #374151;margin-bottom:9px;}
+.card-cat{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.card-cat.facile{color:#34d399;}.card-cat.intermediaire{color:#fb923c;}.card-cat.difficile{color:#f87171;}
+.card-pts{float:right;background:#374151;padding:3px 9px;border-radius:7px;font-size:11px;color:#fbbf24;font-weight:700;}
+.card-badge{display:inline-block;padding:2px 9px;border-radius:7px;font-size:11px;font-weight:700;margin-left:5px;}
+.badge-film{background:#2563eb;color:#fff;}.badge-serie{background:#7c3aed;color:#fff;}
+.card-titre{font-size:26px;font-weight:700;color:#f9fafb;margin:7px 0;line-height:1.4;white-space:pre-wrap;}
+.card-rep-lbl{font-size:11px;color:#6b7280;margin-bottom:3px;}
+.card-rep{font-size:36px;font-weight:800;color:#34d399;margin-bottom:9px;}
+.timer-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.timer-val{font-size:28px;font-weight:900;min-width:44px;}
+.timer-val.urgent{color:#ef4444;}
+.btn-timer{flex:1;background:#2563eb;color:#fff;border:none;border-radius:9px;padding:18px 20px;font-size:22px;font-weight:800;cursor:pointer;min-width:140px;}
+.btn-timer:hover{filter:brightness(1.12);}
+.btn-stop-timer{flex:1;background:#dc2626;color:#fff;border:none;border-radius:9px;padding:18px 20px;font-size:22px;font-weight:800;cursor:pointer;min-width:140px;}
+.btn-stop-timer:hover{filter:brightness(1.12);}
+.reps-sec{margin-top:9px;}
+.reps-t{font-size:10px;color:#6b7280;margin-bottom:5px;}
+.rep-row{display:flex;align-items:center;gap:7px;background:#1f2937;border-radius:9px;padding:7px 10px;margin-bottom:4px;border:1px solid #374151;}
+.rep-n{font-size:12px;font-weight:700;color:#9ca3af;min-width:52px;}
+.rep-t{flex:1;font-size:17px;font-weight:600;color:#f9fafb;}
+.btn-vr{background:#16a34a;color:#fff;border:none;border-radius:7px;padding:12px 18px;font-size:18px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.btn-reveal{width:100%;background:#7c3aed;color:#fff;border:none;border-radius:9px;padding:18px;font-size:22px;font-weight:800;cursor:pointer;margin-top:5px;}
+.m-statut{font-size:12px;margin-bottom:8px;}
+.m-statut.play{color:#34d399;}.m-statut.pause{color:#fbbf24;}.m-statut.stop{color:#6b7280;}
+.buzz-card{border-radius:11px;padding:12px 14px;margin-bottom:8px;}
+.buzz-nom{font-size:17px;font-weight:900;margin-bottom:9px;}
+.buzz-btns{display:flex;gap:7px;}
+.btn-bonne{flex:1;background:#16a34a;color:#fff;border:3px solid #000;border-radius:9px;padding:18px 10px;font-size:22px;font-weight:800;cursor:pointer;}
+.btn-bonne:hover{filter:brightness(1.1);}
+.btn-mauvaise{flex:1;background:#dc2626;color:#fff;border:3px solid #000;border-radius:9px;padding:18px 10px;font-size:22px;font-weight:800;cursor:pointer;}
+.btn-mauvaise:hover{filter:brightness(1.1);}
+.btn-reset-m{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:16px;font-size:20px;font-weight:700;color:#9ca3af;cursor:pointer;margin-top:5px;}
+.bloques-txt{font-size:11px;color:#f87171;margin-top:4px;}
+.attente-buzz{color:#6b7280;font-size:13px;padding:6px 0;}
+.theme-card{background:#1f2937;border-radius:13px;padding:13px;border:2px solid #7c3aed;margin-bottom:9px;}
+.theme-nom{font-size:20px;font-weight:900;color:#a78bfa;margin-bottom:10px;}
+.theme-liste{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}
+.theme-item{background:#374151;border-radius:7px;padding:4px 10px;font-size:12px;font-weight:600;}
+.theme-items-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;}
+.theme-item-btn{display:flex;align-items:center;gap:4px;background:#374151;border:2px solid #4b5563;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;color:#9ca3af;cursor:pointer;transition:all .15s;}
+.theme-item-btn:hover{border-color:#7c3aed;color:#a78bfa;background:#2d1f3d;}
+.theme-item-btn.revele{background:#312e81;border-color:#6366f1;color:#a5b4fc;}
+.attrib-btns{display:grid;gap:5px;}
+.btn-attrib{border:none;border-radius:9px;padding:20px;font-size:24px;font-weight:800;cursor:pointer;color:#fff;}
+.buzz-simple-win{background:#1f2937;border-radius:11px;padding:11px;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:space-between;}
+.btn-reset-s{background:rgba(255,255,255,0.08);border:none;border-radius:7px;padding:5px 13px;color:#f9fafb;font-size:12px;font-weight:700;cursor:pointer;}
+
+/* ── E5 DISKCORDE ── */
+.disco-boutons-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px;}
+.btn-disco-bouton{border:none;border-radius:12px;padding:14px 5px;font-size:14px;font-weight:800;cursor:pointer;color:#fff;transition:filter .15s,transform .1s;background:#374151;border:2px solid #4b5563;}
+.btn-disco-bouton:hover{border-color:#fbbf24;filter:brightness(1.1);}
+.btn-disco-bouton.actif{background:#fbbf24;color:#111;border-color:#fbbf24;}
+.disco-pistes{display:flex;flex-direction:column;gap:7px;margin-bottom:10px;}
+.disco-piste{display:flex;align-items:center;gap:9px;background:#1f2937;border-radius:10px;padding:9px 12px;border:2px solid #374151;transition:opacity .3s;}
+.disco-piste.trouvee{opacity:.45;border-color:#374151;}
+.disco-piste-num{font-size:20px;font-weight:900;color:#fbbf24;min-width:28px;text-align:center;}
+.disco-piste-nom{flex:1;font-size:21px;font-weight:700;}
+.disco-piste-pts{font-size:12px;font-weight:700;color:#fbbf24;min-width:36px;text-align:right;}
+.disco-piste-eq{font-size:11px;color:#34d399;font-style:italic;}
+.btn-disco-bonne{background:#16a34a;color:#fff;border:3px solid #000;border-radius:8px;padding:14px 20px;font-size:20px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.btn-disco-bonne:hover{filter:brightness(1.1);}
+.btn-disco-bonne:disabled{opacity:.3;cursor:not-allowed;}
+.disco-ctrl{display:flex;gap:8px;margin-bottom:10px;}
+.btn-disco-play{flex:1;background:#16a34a;color:#fff;border:none;border-radius:9px;padding:11px;font-size:14px;font-weight:800;cursor:pointer;}
+.btn-disco-play:hover{filter:brightness(1.1);}
+.btn-disco-retour{flex:1;background:#374151;color:#f9fafb;border:none;border-radius:9px;padding:11px;font-size:14px;font-weight:800;cursor:pointer;}
+.btn-disco-retour:hover{background:#4b5563;}
+
+/* ── E6 JOJO ── */
+.jojo-eq-grid{display:grid;gap:7px;margin-bottom:10px;}
+.btn-jojo-eq{border:none;border-radius:11px;padding:26px;font-size:28px;font-weight:800;cursor:pointer;color:#fff;transition:filter .15s;}
+.btn-jojo-eq:hover{filter:brightness(1.1);}
+.btn-jojo-eq:disabled{opacity:.3;cursor:not-allowed;}
+.jojo-session{background:#1f2937;border-radius:13px;padding:13px;border:2px solid #374151;}
+.jojo-session-titre{font-size:15px;font-weight:800;color:#fbbf24;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.jojo-liste-num{font-size:13px;color:#6b7280;font-weight:600;}
+.jojo-questions-stack{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.jojo-q-past{background:#1e3a5f;border:1px solid #374151;border-radius:11px;padding:11px 14px;font-size:17px;font-weight:600;color:#93c5fd;line-height:1.4;opacity:.7;}
+.jojo-q-current{background:#2563eb;border:2px solid #60a5fa;border-radius:13px;padding:14px 16px;font-size:22px;font-weight:800;color:#fff;line-height:1.35;}
+.jojo-q-num-badge{font-size:11px;font-weight:700;color:#93c5fd;margin-bottom:5px;opacity:.8;}
+.jojo-q-current .jojo-q-num-badge{color:#bfdbfe;}
+.jojo-ctrl{display:flex;gap:7px;}
+.btn-jojo-suivante{flex:1;background:#2563eb;color:#fff;border:none;border-radius:11px;padding:22px;font-size:24px;font-weight:800;cursor:pointer;}
+.btn-jojo-suivante:hover{filter:brightness(1.12);}
+.btn-jojo-suivante:disabled{opacity:.3;cursor:not-allowed;}
+.btn-jojo-fin{flex:1;background:#dc2626;color:#fff;border:none;border-radius:11px;padding:22px;font-size:24px;font-weight:800;cursor:pointer;}
+.btn-jojo-fin:hover{filter:brightness(1.1);}
+.jojo-passees{font-size:11px;color:#6b7280;margin-bottom:8px;}
+.btn-jojo-tirer{width:100%;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:13px;padding:16px;font-size:18px;font-weight:800;cursor:pointer;margin-bottom:10px;}
+.btn-jojo-tirer:hover{filter:brightness(1.1);}
+
+/* ── SCORES ÉQUIPES (2× plus grosses) ── */
+.eq-grid{display:grid;gap:7px;padding:9px 13px;}
+.eq-card{border-radius:13px;padding:18px 18px;display:flex;align-items:center;gap:9px;border:3px solid rgba(0,0,0,0.2);}
+.eq-nom{font-size:22px;font-weight:800;flex:1;}
+.eq-score{font-size:64px;font-weight:900;min-width:80px;text-align:center;}
+.eq-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.bs{border:2px solid #000;border-radius:8px;padding:10px 14px;font-size:18px;font-weight:800;cursor:pointer;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);}
+.bs:hover{filter:brightness(1.15);}
+.p1{background:#16a34a;}.p2{background:#ea580c;}.p3{background:#dc2626;}.m1{background:#2563eb;}
+.bottom-btns{display:flex;gap:7px;padding:9px 13px 14px;}
+.btn-fin{flex:1;background:rgba(255,255,255,0.06);border:2px solid rgba(255,255,255,0.1);border-radius:11px;padding:11px;font-size:14px;font-weight:800;color:#f9fafb;cursor:pointer;}
+.btn-fin:hover{background:rgba(255,255,255,0.11);}
+.btn-podium{flex:1;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1a1a1a;border:none;border-radius:11px;padding:11px;font-size:14px;font-weight:800;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <h1>🎮 Jori' Quizz</h1>
+  <p style="color:#9ca3af">Configurez les équipes</p>
+  <div class="setup-eq" id="setup-eq"></div>
+  <button class="btn-add" onclick="addRow()">+ Ajouter une équipe</button>
+  <button class="btn-start" onclick="demarrer()">▶ Démarrer</button>
+  <div style="display:flex;gap:10px;width:100%;max-width:480px;">
+    <button class="btn-fin" style="flex:1;font-size:13px;" onclick="chargerSauvegarde()">📂 Charger sauvegarde</button>
+  </div>
+  <input type="file" id="input-sauvegarde" accept=".json" style="display:none" onchange="lireSauvegarde(this)">
+  <div class="ws-row"><span class="dot" id="d0"></span><span id="wt0">Connexion...</span></div>
+</div>
+
+<div id="arbitre">
+  <div class="top-bar">
+    <h1>🎮 Arbitre</h1>
+    <div id="liens-rapides" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+    <button style="background:#065f46;border:none;border-radius:8px;padding:6px 12px;color:#34d399;font-size:12px;font-weight:700;cursor:pointer;" onclick="sauvegarderFichier()">💾 Sauvegarder</button>
+    <div class="ws-row"><span class="dot" id="d1"></span><span id="wt1">...</span></div>
+  </div>
+  <div class="scores-glob" id="scores-glob">
+    <button class="btn-reinit" onclick="toutReinitialiser()">🔄 Tout réinitialiser</button>
+  </div>
+  <div class="sec">
+    <div class="sec-t">Épreuves</div>
+    <div class="ep-grid" id="ep-grid"></div>
+  </div>
+
+  <div id="ep-panel">
+    <div class="ep-pnom" id="ep-pnom"></div>
+
+    <!-- E1 -->
+    <div class="ep-sec" id="sec-q">
+      <div class="cat-btns">
+        <button class="btn-cat btn-f" onclick="send({type:'tirer_question',categorie:'facile'})">⭐ Facile<br><small id="ql-f"></small></button>
+        <button class="btn-cat btn-i" onclick="send({type:'tirer_question',categorie:'intermediaire'})">⭐⭐ Moyen<br><small id="ql-i"></small></button>
+        <button class="btn-cat btn-d" onclick="send({type:'tirer_question',categorie:'difficile'})">⭐⭐⭐ Difficile<br><small id="ql-d"></small></button>
+      </div>
+      <div id="q-content"></div>
+    </div>
+
+    <!-- E2 -->
+    <div class="ep-sec" id="sec-m">
+      <div class="cat-btns">
+        <button class="btn-cat btn-f" onclick="send({type:'tirer_musique',categorie:'facile'})">🎵 Facile<br><small>1pt</small></button>
+        <button class="btn-cat btn-i" onclick="send({type:'tirer_musique',categorie:'intermediaire'})">🎵 Moyen<br><small>3pts</small></button>
+        <button class="btn-cat btn-d" onclick="send({type:'tirer_musique',categorie:'difficile'})">🎵 Difficile<br><small>5pts</small></button>
+      </div>
+      <audio id="audio-m" preload="auto" style="width:100%;border-radius:8px;margin-bottom:8px;"></audio>
+      <div id="m-content"></div>
+    </div>
+
+    <!-- E3 -->
+    <div class="ep-sec" id="sec-t3">
+      <div id="t3-content"></div>
+    </div>
+
+    <!-- E4 -->
+    <div class="ep-sec" id="sec-d4">
+      <button class="btn-cat btn-violet" style="width:100%;margin-bottom:10px;" onclick="send({type:'tirer_description'})">🎲 Tirer une description</button>
+      <div id="d4-content"></div>
+    </div>
+
+    <!-- E5 DISKCORDE -->
+    <div class="ep-sec" id="sec-d5">
+      <div id="d5-content"></div>
+    </div>
+
+    <!-- E6 JOJO -->
+    <div class="ep-sec" id="sec-j6">
+      <div id="j6-content"></div>
+    </div>
+  </div>
+
+  <div class="eq-grid" id="eq-grid"></div>
+  <div class="bottom-btns">
+    <button class="btn-fin" onclick="finEpreuve()">🏁 Fin épreuve</button>
+    <button class="btn-podium" onclick="podium()">🏆 Résultat Final</button>
+  </div>
+</div>
+
+<!-- Audios E5 (5 pistes simultanées) -->
+<div id="disco-audios" style="display:none"></div>
+
+<script>
+// ── 10 couleurs standards (hors noir) ──
+const COULEURS = [
+  {id:'rouge',   bg:'#dc2626', tx:'#fff', label:'Rouge'},
+  {id:'bleu',    bg:'#2563eb', tx:'#fff', label:'Bleu'},
+  {id:'vert',    bg:'#16a34a', tx:'#fff', label:'Vert'},
+  {id:'orange',  bg:'#ea580c', tx:'#fff', label:'Orange'},
+  {id:'violet',  bg:'#7c3aed', tx:'#fff', label:'Violet'},
+  {id:'rose',    bg:'#db2777', tx:'#fff', label:'Rose'},
+  {id:'cyan',    bg:'#0891b2', tx:'#fff', label:'Cyan'},
+  {id:'jaune',   bg:'#FFFF00', tx:'#000', label:'Jaune'},
+  {id:'lime',    bg:'#65a30d', tx:'#fff', label:'Lime'},
+  {id:'blanc',   bg:'#e5e7eb', tx:'#374151', label:'Blanc'},
+];
+
+// Couleurs par défaut pour les équipes
+const COULEURS_DEF = ['rouge','bleu','vert','orange','violet','rose','cyan','jaune','lime','blanc'];
+
+let ws, etat=null, epreuves=[], qCfg={}, discoButtons=[], jojoPoints=[];
+let equipesCouleurs = {}; // { 'Blanc': 'blanc', 'Rouge': 'rouge', ... }
+let lastAutoTimerQ=null, autoTimerTimeout=null; // E1 : lancer timer auto après 2s
+const audioM = document.getElementById('audio-m');
+
+// ── Sauvegarde fichier ──
+function sauvegarderFichier(){
+  if(!etat)return;
+  const data={etat, equipesCouleurs, savedAt:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const now=new Date();
+  const ts=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  const a=document.createElement('a');
+  a.href=url;a.download=`joriquizz_${ts}.json`;a.click();
+  URL.revokeObjectURL(url);
+}
+function chargerSauvegarde(){document.getElementById('input-sauvegarde').click();}
+function lireSauvegarde(input){
+  const f=input.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.etat)throw new Error('Format invalide');
+      if(data.equipesCouleurs) equipesCouleurs=data.equipesCouleurs;
+      // Pré-remplir le setup avec les équipes sauvegardées
+      if(data.etat.equipes&&data.etat.equipes.length){
+        document.getElementById('setup-eq').innerHTML='';
+        data.etat.equipes.forEach(eq=>{
+          const cid=equipesCouleurs[eq.nom]||'rouge';
+          addRow(eq.nom,cid);
+        });
+      }
+      // Envoyer l'état complet au serveur
+      send({type:'restaurer_etat',etat:data.etat});
+      send({type:'set_couleurs',couleurs:equipesCouleurs});
+      // Passer directement à l'écran arbitre
+      document.getElementById('setup').style.display='none';
+      document.getElementById('arbitre').style.display='flex';
+      const base=`${location.protocol}//${location.hostname}:${location.port}`;
+      const noms=(data.etat.equipes||[]).map(e=>e.nom);
+      const liens=[
+        {label:'📺 Affichage',url:`${base}/affichage.html`},
+        ...noms.map((n,i)=>({label:`🎮 ${n}`,url:`${base}/equipe${i+1}`})),
+        {label:'🎲 Tireur E3',url:`${base}/tireur`},
+      ];
+      document.getElementById('liens-rapides').innerHTML=liens.map(l=>
+        `<a class="lien-rapide" href="${l.url}" target="_blank">${l.label}</a>`
+      ).join('');
+      alert(`✅ Sauvegarde chargée !\n${noms.join(', ')}\nSauvegardée le : ${data.savedAt||'?'}`);
+    }catch(err){alert('❌ Fichier de sauvegarde invalide : '+err.message);}
+  };
+  reader.readAsText(f);
+  input.value='';
+}
+
+// ── LocalStorage (backup léger) ──
+function saveLocal(){
+  try{
+    localStorage.setItem('jq_etat', JSON.stringify({
+      equipes: etat?.equipes||[],
+      equipesCouleurs,
+      mancheEnCours: etat?.mancheEnCours||0,
+      vainqueurs: etat?.vainqueurs||{},
+    }));
+  }catch(e){}
+}
+function loadLocal(){
+  try{
+    const d=JSON.parse(localStorage.getItem('jq_etat')||'null');
+    if(d) return d;
+  }catch(e){}
+  return null;
+}
+
+// ── Setup ──
+function getCouleursDisponibles(excluIdx){
+  // Retourne les couleurs non encore utilisées sauf l'équipe à l'index excluIdx
+  const rows=[...document.querySelectorAll('.setup-row')];
+  const usees=rows.map((r,i)=>{if(i===excluIdx)return null;return r.dataset.couleur;}).filter(Boolean);
+  return COULEURS.filter(c=>!usees.includes(c.id));
+}
+
+function addRow(nom='', couleurId=''){
+  const idx=document.querySelectorAll('.setup-row').length;
+  // Choisir une couleur non utilisée
+  if(!couleurId){
+    const usees=[...document.querySelectorAll('.setup-row')].map(r=>r.dataset.couleur);
+    const libre=COULEURS.find(c=>!usees.includes(c.id));
+    couleurId=libre?libre.id:COULEURS[idx%COULEURS.length].id;
+  }
+  const d=document.createElement('div');
+  d.className='setup-row';
+  d.dataset.couleur=couleurId;
+  const c=COULEURS.find(x=>x.id===couleurId)||COULEURS[0];
+  d.innerHTML=`
+    <input type="text" value="${nom}" placeholder="Équipe ${idx+1}" style="border-left:5px solid ${c.bg}">
+    <div class="color-pick">${COULEURS.map(co=>`
+      <div class="color-dot${co.id===couleurId?' selected':''}"
+           style="background:${co.bg}" title="${co.label}"
+           onclick="setCouleurRow(this, '${co.id}')"></div>`).join('')}
+    </div>
+    <button class="btn-rm" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById('setup-eq').appendChild(d);
+}
+
+function setCouleurRow(dot, couleurId){
+  const row=dot.closest('.setup-row');
+  row.dataset.couleur=couleurId;
+  const c=COULEURS.find(x=>x.id===couleurId);
+  row.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('selected'));
+  dot.classList.add('selected');
+  const inp=row.querySelector('input');
+  inp.style.borderLeft=`5px solid ${c.bg}`;
+}
+
+// Initialiser le setup avec données locales ou défauts
+function initSetup(){
+  const saved=loadLocal();
+  document.getElementById('setup-eq').innerHTML='';
+  if(saved&&saved.equipes.length){
+    saved.equipes.forEach(eq=>{
+      const cid=saved.equipesCouleurs[eq.nom]||'rouge';
+      addRow(eq.nom, cid);
+    });
+  } else {
+    addRow('Blanc','blanc');
+    addRow('Rouge','rouge');
+    addRow('Jaune','jaune');
+  }
+}
+
+function demarrer(){
+  const rows=[...document.querySelectorAll('.setup-row')];
+  const noms=rows.map(r=>r.querySelector('input').value.trim()).filter(Boolean);
+  if(!noms.length)return;
+
+  // Mémoriser les couleurs
+  equipesCouleurs={};
+  rows.forEach(r=>{
+    const nom=r.querySelector('input').value.trim();
+    if(nom) equipesCouleurs[nom]=r.dataset.couleur||'rouge';
+  });
+
+  if(etat) etat.equipes=noms.map(n=>({nom:n,score:0}));
+  send({type:'set_equipes',equipes:noms});
+  // Envoyer aussi les couleurs
+  send({type:'set_couleurs',couleurs:equipesCouleurs});
+
+  document.getElementById('setup').style.display='none';
+  document.getElementById('arbitre').style.display='flex';
+
+  // Liens rapides
+  const base=`${location.protocol}//${location.hostname}:${location.port}`;
+  const liens=[
+    {label:'📺 Affichage',url:`${base}/affichage.html`},
+    ...noms.map((n,i)=>({label:`🎮 ${n}`,url:`${base}/equipe${i+1}`})),
+    {label:'🎲 Tireur E3',url:`${base}/tireur`},
+  ];
+  document.getElementById('liens-rapides').innerHTML=liens.map(l=>
+    `<a class="lien-rapide" href="${l.url}" target="_blank">${l.label}</a>`
+  ).join('');
+
+  saveLocal();
+  if(etat&&epreuves.length) renderAll();
+}
+
+function toutReinitialiser(){
+  if(!confirm('Réinitialiser toute la partie ? (scores, épreuves, tout)')) return;
+  send({type:'reinitialiser_tout'});
+  try{localStorage.removeItem('jq_etat');}catch(e){}
+}
+
+// ── WebSocket ──
+function connectWS(){
+  ws=new WebSocket(`ws://${location.host}`);
+  ws.onopen=()=>setWS(true);
+  ws.onclose=()=>{setWS(false);setTimeout(connectWS,2000);};
+  ws.onerror=()=>ws.close();
+  ws.onmessage=e=>{try{handle(JSON.parse(e.data));}catch(err){console.error(err);}};
+}
+function send(msg){if(ws&&ws.readyState===1)ws.send(JSON.stringify(msg));}
+function setWS(ok){
+  ['d0','d1'].forEach(id=>{const d=document.getElementById(id);if(d)d.className='dot'+(ok?' ok':'');});
+  ['wt0','wt1'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=ok?'Connecté':'Déconnecté';});
+}
+
+function handle(msg){
+  if(msg.type==='config'){
+    epreuves=msg.epreuves;etat=msg.etat;qCfg=msg.qConfig||{};
+    discoButtons=msg.discoButtons||[];jojoPoints=msg.jojoPoints||[];
+    // Récupérer couleurs depuis le serveur si dispo
+    if(msg.etat.equipesCouleurs) equipesCouleurs=msg.etat.equipesCouleurs;
+    applyQCfg();renderAll();
+  }
+  if(msg.type==='etat'){
+    etat=msg.etat;
+    if(etat.equipesCouleurs) equipesCouleurs=etat.equipesCouleurs;
+    saveLocal();renderAll();
+  }
+  if(msg.type==='musique_cmd')audioMCmd(msg);
+  if(msg.type==='disco_cmd')discoCmd(msg);
+  if(msg.type==='erreur')alert(msg.msg);
+}
+
+// ── Couleur d'une équipe ──
+function getCouleur(nomEquipe){
+  const cid=equipesCouleurs[nomEquipe];
+  return COULEURS.find(c=>c.id===cid)||{bg:'#374151',tx:'#fff'};
+}
+
+// Audio E2
+function audioMCmd(msg){
+  if(msg.cmd==='play_new'&&msg.musique){audioM.src=`/musiques/${msg.musique.dossier}/${encodeURIComponent(msg.musique.fichier)}`;audioM.load();audioM.play().catch(()=>{});}
+  if(msg.cmd==='play') audioM.play().catch(()=>{});
+  if(msg.cmd==='pause')audioM.pause();
+  if(msg.cmd==='stop'){audioM.pause();audioM.currentTime=0;audioM.src='';}
+}
+
+// Audios E5
+const discoAudios = [];
+function discoCmd(msg){
+  if(msg.cmd==='charger'){
+    const container=document.getElementById('disco-audios');
+    container.innerHTML='';discoAudios.length=0;
+    // Réinitialiser les mutes
+    Object.keys(discoMuted).forEach(k=>delete discoMuted[k]);
+    msg.pistes.forEach((p,i)=>{
+      const a=document.createElement('audio');
+      a.src=`/diskcorde/${encodeURIComponent(p.fichier)}`;
+      a.preload='auto';container.appendChild(a);discoAudios[i]=a;
+    });
+  }
+  if(msg.cmd==='play_all')   discoAudios.forEach(a=>{if(a)a.play().catch(()=>{});});
+  if(msg.cmd==='pause_all')  discoAudios.forEach(a=>{if(a)a.pause();});
+  if(msg.cmd==='stop_all')   discoAudios.forEach(a=>{if(a){a.pause();a.currentTime=0;a.src='';}});
+  if(msg.cmd==='arreter_piste'&&msg.index!=null){
+    const a=discoAudios[msg.index];if(a){a.pause();a.currentTime=0;a.src='';}
+  }
+  if(msg.cmd==='play_restantes'){
+    discoAudios.forEach((a,i)=>{
+      if(a&&a.src&&!etat?.discoPistes?.[i]?.trouvee&&!discoMuted[i]) a.play().catch(()=>{});
+    });
+  }
+}
+
+// Mute local par piste (arbitre uniquement)
+const discoMuted = {};
+function discoToggleMute(i){
+  discoMuted[i]=!discoMuted[i];
+  const a=discoAudios[i];
+  if(a){ if(discoMuted[i]){a.pause();}else if(etat?.discoEnCours&&!etat?.discoPistes?.[i]?.trouvee){a.play().catch(()=>{});} }
+  renderD5();
+}
+
+function applyQCfg(){
+  if(qCfg.facile){document.getElementById('ql-f').textContent=`${qCfg.facile.points}pt — ${qCfg.facile.duree}s`;}
+  if(qCfg.intermediaire){document.getElementById('ql-i').textContent=`${qCfg.intermediaire.points}pts — ${qCfg.intermediaire.duree}s`;}
+  if(qCfg.difficile){document.getElementById('ql-d').textContent=`${qCfg.difficile.points}pts — ${qCfg.difficile.duree}s`;}
+}
+
+// ── RENDU GLOBAL ──
+function renderAll(){
+  if(!etat)return;
+  renderScores();renderEpGrid();renderEquipes();renderPanel();
+}
+
+function renderScores(){
+  const btns=etat.equipes.map(e=>{
+    const c=getCouleur(e.nom);
+    return `<div class="sc-b" style="background:${c.bg};color:${c.tx}">${e.nom} : ${e.score} pts</div>`;
+  }).join('');
+  document.getElementById('scores-glob').innerHTML=
+    btns+`<button class="btn-reinit" onclick="toutReinitialiser()">🔄 Tout réinitialiser</button>`;
+}
+
+function renderEpGrid(){
+  document.getElementById('ep-grid').innerHTML=epreuves.map(ep=>{
+    const v=etat.vainqueurs[ep.id];
+    let style='';
+    if(v){
+      const c=getCouleur(v);
+      style=`background:${c.bg};color:${c.tx};border-color:${c.bg};`;
+    }
+    const cls='ep-btn'+(etat.mancheEnCours===ep.id?' active':'')+(v?' done':'');
+    return `<button class="${cls}" style="${style}" onclick="send({type:'changer_manche',manche:${ep.id}})">
+      ${ep.id}. ${ep.nom}${v?`<small>✅ ${v}</small>`:''}
+    </button>`;
+  }).join('');
+}
+
+function renderEquipes(){
+  const g=document.getElementById('eq-grid');
+  g.style.gridTemplateColumns=`repeat(${Math.min(etat.equipes.length,3)},1fr)`;
+  g.innerHTML=etat.equipes.map(eq=>{
+    const c=getCouleur(eq.nom);
+    return `<div class="eq-card" style="background:${c.bg};color:${c.tx}">
+      <div><div class="eq-nom">${eq.nom}</div><div class="eq-score">${eq.score}</div></div>
+      <div class="eq-btns">
+        <button class="bs p1" onclick="send({type:'ajouter_score',equipe:'${eq.nom}',valeur:1})">+1</button>
+        <button class="bs p2" onclick="send({type:'ajouter_score',equipe:'${eq.nom}',valeur:3})">+3</button>
+        <button class="bs p3" onclick="send({type:'ajouter_score',equipe:'${eq.nom}',valeur:5})">+5</button>
+        <button class="bs m1" onclick="send({type:'ajouter_score',equipe:'${eq.nom}',valeur:-1})">−1</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPanel(){
+  const ep=epreuves.find(e=>e.id===etat.mancheEnCours);
+  const panel=document.getElementById('ep-panel');
+  if(!ep){panel.style.display='none';return;}
+  panel.style.display='block';
+  document.getElementById('ep-pnom').textContent=`E${ep.id} — ${ep.nom}`;
+  ['sec-q','sec-m','sec-t3','sec-d4','sec-d5','sec-j6'].forEach(id=>document.getElementById(id).style.display='none');
+  const map={questions:'sec-q',musique:'sec-m',themes:'sec-t3',descriptions:'sec-d4',diskcorde:'sec-d5',jojo:'sec-j6'};
+  if(map[ep.mode])document.getElementById(map[ep.mode]).style.display='block';
+  if(ep.mode==='questions')   renderQ();
+  if(ep.mode==='musique')     renderM();
+  if(ep.mode==='themes')      renderT3();
+  if(ep.mode==='descriptions')renderD4();
+  if(ep.mode==='diskcorde')   renderD5();
+  if(ep.mode==='jojo')        renderJ6();
+}
+
+// ── E1 ────────────────────────────────────────────────────────────────────────
+function renderQ(){
+  const c=document.getElementById('q-content');
+  if(!etat.questionCourante){c.innerHTML='';lastAutoTimerQ=null;if(autoTimerTimeout){clearTimeout(autoTimerTimeout);autoTimerTimeout=null;}return;}
+  const q=etat.questionCourante;
+  // Lancer le timer automatiquement 2s après l'apparition d'une nouvelle question
+  const qId=q.question;
+  if(qId!==lastAutoTimerQ&&!etat.timerActif&&etat.timerValeur===0){
+    lastAutoTimerQ=qId;
+    if(autoTimerTimeout)clearTimeout(autoTimerTimeout);
+    autoTimerTimeout=setTimeout(()=>{
+      if(etat.questionCourante&&etat.questionCourante.question===qId&&!etat.timerActif)
+        send({type:'lancer_timer'});
+    },2000);
+  }
+  const tv=etat.timerActif||etat.timerValeur>0?(etat.timerValeur>0?etat.timerValeur+'s':'⏰'):q.duree+'s';
+  const tvCls='timer-val'+(etat.timerValeur<=3&&etat.timerActif?' urgent':'');
+  const nbR=Object.keys(etat.reponsesTexte).length;
+
+  // Boutons timer : Stopper (arrêt simple) + Fin timer (arrêt + révèle réponses)
+  const stopBtn=etat.timerActif
+    ?`<button class="btn-stop-timer" onclick="send({type:'stopper_timer'})">⏹ Stopper</button>
+      <button class="btn-stop-timer" style="background:#7c3aed;" onclick="send({type:'fin_timer'})">🏁 Fin timer</button>`
+    :(!etat.timerActif&&etat.timerValeur===0&&!etat.reponseRevealQ&&Object.keys(etat.reponsesTexte).length>0)
+      ?`<button class="btn-stop-timer" style="background:#7c3aed;" onclick="send({type:'fin_timer'})">🏁 Fin timer</button>`
+    :'';
+
+  const reps=nbR>0?`<div class="reps-sec"><div class="reps-t">Réponses reçues (${nbR}/${etat.equipes.length})</div>
+    ${etat.equipes.map(eq=>{
+      const rep=etat.reponsesTexte[eq.nom];
+      // L'arbitre voit toujours la réponse ; les joueurs ne la voient qu'après révélation
+      const txt=rep||'⏳';
+      const dejaValidee=(etat.questionsValidees||[]).includes(eq.nom);
+      const disabled=dejaValidee?' disabled style="opacity:.35;cursor:not-allowed;"':'';
+      const btn=rep?`<button class="btn-vr"${disabled} onclick="${dejaValidee?'':'send({type:\'valider_reponse\',equipe:\''+eq.nom+'\'})'}">✅ +${q.points}pts</button>`:'';
+      return `<div class="rep-row"><div class="rep-n">${eq.nom}</div><div class="rep-t">${txt}</div>${btn}</div>`;
+    }).join('')}
+    ${!etat.reponseRevealQ?`<button class="btn-reveal" onclick="send({type:'reveler_reponses'})">👁 Révéler les réponses aux joueurs</button>`:'<div style="color:#34d399;font-size:13px;padding:4px 0;">✅ Réponses révélées aux joueurs</div>'}
+    </div>`:'';
+
+  c.innerHTML=`<div class="q-card">
+    <div><span class="card-cat ${q.categorie}">${q.categorie.toUpperCase()}</span><span class="card-pts">${q.points}pt${q.points>1?'s':''}</span></div>
+    <div class="card-titre">${q.question}</div>
+    <div class="card-rep-lbl">Réponse correcte :</div><div class="card-rep">${q.reponse}</div>
+    <div class="timer-row">
+      <div class="${tvCls}">${tv}</div>
+      <button class="btn-timer" onclick="send({type:'lancer_timer'})">⏱ Lancer</button>
+      ${stopBtn}
+    </div>
+  </div>${reps}`;
+}
+
+// ── E2 ────────────────────────────────────────────────────────────────────────
+function renderM(){
+  const c=document.getElementById('m-content');
+  if(!etat.musiqueCourante){c.innerHTML='';return;}
+  const m=etat.musiqueCourante;
+  const typeBadge=m.type?`<span class="card-badge badge-${m.type==='Film'?'film':'serie'}">${m.type}</span>`:'';
+  const stTxt=etat.musiqueStatut==='play'?'▶ En cours':etat.musiqueStatut==='pause'?'⏸ En pause':'⏹ Arrêté';
+  const pauseBtn=etat.musiqueStatut==='play'
+    ?`<button class="btn-stop-timer" style="background:#d97706;" onclick="send({type:'pause_musique'})">⏸ Pause</button>`
+    :etat.musiqueStatut==='pause'
+    ?`<button class="btn-timer" onclick="send({type:'pause_musique'})">▶ Reprendre</button>`
+    :'';
+  let buzzH='';
+  if(etat.buzzWinner){
+    const col=getCouleur(etat.buzzWinner);
+    buzzH=`<div class="buzz-card" style="background:${col.bg};color:${col.tx}">
+      <div class="buzz-nom">🔔 ${etat.buzzWinner}</div>
+      <div class="buzz-btns">
+        <button class="btn-bonne" onclick="send({type:'bonne_reponse_musique'})">✅ Bonne (+${m.points}pts)</button>
+        <button class="btn-mauvaise" onclick="send({type:'mauvaise_reponse_musique'})">❌ Mauvaise (7s)</button>
+      </div></div>`;
+  }else buzzH=`<div class="attente-buzz">En attente d'un buzz...</div>`;
+  const now=Date.now();
+  const bl=Object.entries(etat.buzzBloquees||{}).filter(([,ts])=>ts>now).map(([n,ts])=>`${n}(${Math.ceil((ts-now)/1000)}s)`);
+  c.innerHTML=`<div class="m-card">
+    <div><span class="card-cat">${m.categorie.toUpperCase()}</span>${typeBadge}<span class="card-pts">${m.points}pt${m.points>1?'s':''}</span></div>
+    <div class="card-titre">${m.nom}</div>
+    <div class="m-statut ${etat.musiqueStatut||'stop'}" style="display:flex;align-items:center;gap:10px;">${stTxt}${pauseBtn}</div>
+  </div>${buzzH}
+  ${bl.length?`<div class="bloques-txt">Bloqués: ${bl.join(', ')}</div>`:''}
+  <button class="btn-reset-m" onclick="send({type:'reset_buzz'})">↺ Réinitialiser</button>`;
+}
+
+// ── E3 ────────────────────────────────────────────────────────────────────────
+function renderT3(){
+  const c=document.getElementById('t3-content');
+  const btnNouveau=`<button class="btn-cat btn-violet" style="width:100%;margin-bottom:10px;" onclick="send({type:'tirer_theme'})">🎲 Nouveau thème</button>`;
+  if(!etat.themeCourant){
+    c.innerHTML=btnNouveau+`<div style="color:#6b7280;font-size:13px;">Aucun thème tiré — cliquez ci-dessus ou tirez depuis la tablette (/tireur)</div>`;return;
+  }
+  const t=etat.themeCourant;
+  const reveles=etat.themeItemsReveles||[];
+  const itemsH=t.liste.map((item,i)=>{
+    const rev=reveles.includes(i);
+    return `<button class="theme-item-btn${rev?' revele':''}" onclick="send({type:'reveler_item_theme',index:${i}})" title="${rev?'Déjà révélé':'Cliquer pour révéler aux spectateurs'}">
+      ${rev?'👁 ':'🔒 '}<span>${item}</span>
+    </button>`;
+  }).join('');
+  const revelerTout=`<button class="btn-cat btn-bleu" style="width:100%;margin-top:8px;margin-bottom:6px;" onclick="revelerTousItems()">👁 Tout révéler</button>`;
+  const cacherTout=reveles.length>0?`<button class="btn-reset-m" style="width:100%;margin-bottom:6px;" onclick="send({type:'cacher_items_theme'})">🚫 Tout cacher</button>`:'';
+  c.innerHTML=btnNouveau+`<div class="theme-card">
+    <div class="theme-nom">🎯 ${t.theme}</div>
+    <div class="reps-t" style="margin-bottom:6px;">Réponses — cliquez pour les afficher sur l'écran :</div>
+    <div class="theme-items-grid">${itemsH}</div>
+    ${revelerTout}${cacherTout}
+    <div class="reps-t" style="margin:8px 0 6px;">Attribuer 10 pts :</div>
+    <div class="attrib-btns">${etat.equipes.map(eq=>{
+      const col=getCouleur(eq.nom);
+      return `<button class="btn-attrib" style="background:${col.bg};color:${col.tx}" onclick="send({type:'attribuer_theme',equipe:'${eq.nom}'})">+10pts → ${eq.nom}</button>`;
+    }).join('')}</div>
+  </div>`;
+  // Buzz E3
+  let buzzH3='';
+  if(etat.buzzWinner){
+    const col=getCouleur(etat.buzzWinner);
+    buzzH3=`<div class="buzz-card" style="background:${col.bg};color:${col.tx}">
+      <div class="buzz-nom">🔔 ${etat.buzzWinner}</div>
+      <div class="buzz-btns">
+        <button class="btn-bonne" onclick="send({type:'bonne_reponse_theme'})">✅ Bonne (+5pts)</button>
+        <button class="btn-mauvaise" onclick="send({type:'mauvaise_reponse_theme'})">❌ Mauvaise (7s)</button>
+      </div></div>`;
+  }else buzzH3=`<div class="attente-buzz">En attente d'un buzz...</div>`;
+  const now3=Date.now();
+  const bl3=Object.entries(etat.buzzBloquees||{}).filter(([,ts])=>ts>now3).map(([n,ts])=>`${n}(${Math.ceil((ts-now3)/1000)}s)`);
+  c.innerHTML+=buzzH3+(bl3.length?`<div class="bloques-txt">Bloqués: ${bl3.join(', ')}</div>`:'')+
+    `<button class="btn-reset-m" onclick="send({type:'reset_buzz'})">↺ Réinitialiser</button>`;
+}
+function revelerTousItems(){
+  if(!etat.themeCourant)return;
+  etat.themeCourant.liste.forEach((_,i)=>send({type:'reveler_item_theme',index:i}));
+}
+
+// ── E4 ────────────────────────────────────────────────────────────────────────
+function renderD4(){
+  const c=document.getElementById('d4-content');
+  if(!etat.descriptionCourante){c.innerHTML='';return;}
+  const d=etat.descriptionCourante;
+  const lignes=(d.description||'').split('\n').filter(l=>l.trim());
+  const idx=etat.descLigneIdx??-1;
+  const lignesReveleesH=idx<0
+    ?'<em style="color:#6b7280;font-size:16px;">Aucune ligne révélée — cliquez "Ligne suivante"</em>'
+    :lignes.slice(0,idx+1).map(l=>`<div style="margin-bottom:6px;">• ${l}</div>`).join('');
+  const toutesRevele=idx>=lignes.length-1;
+  const btnLigne=toutesRevele?''
+    :`<button class="btn-cat btn-violet" style="width:100%;margin-top:6px;" onclick="send({type:'desc_ligne_suivante'})">📖 Ligne suivante (${idx+2}/${lignes.length})</button>`;
+  let buzzH='';
+  if(etat.buzzWinner){
+    const col=getCouleur(etat.buzzWinner);
+    buzzH=`<div class="buzz-card" style="background:${col.bg};color:${col.tx}">
+      <div class="buzz-nom">🔔 ${etat.buzzWinner}</div>
+      <div class="buzz-btns">
+        <button class="btn-bonne" onclick="send({type:'bonne_reponse_desc'})">✅ Bonne (+5pts)</button>
+        <button class="btn-mauvaise" onclick="send({type:'mauvaise_reponse_desc'})">❌ Mauvaise (7s)</button>
+      </div></div>`;
+  }else buzzH=`<div class="attente-buzz">En attente d'un buzz...</div>`;
+  const now=Date.now();
+  const bl=Object.entries(etat.buzzBloquees||{}).filter(([,ts])=>ts>now).map(([n,ts])=>`${n}(${Math.ceil((ts-now)/1000)}s)`);
+  c.innerHTML=`<div class="d-card">
+    <span class="card-pts">5 pts</span>
+    <div style="font-size:22px;line-height:1.6;">${lignesReveleesH}</div>
+    ${btnLigne}
+    <div class="card-rep-lbl" style="margin-top:8px;">Réponse :</div><div class="card-rep">${d.reponse}</div>
+  </div>${buzzH}
+  ${bl.length?`<div class="bloques-txt">Bloqués: ${bl.join(', ')}</div>`:''}
+  <button class="btn-reset-m" onclick="send({type:'reset_buzz'})">↺ Réinitialiser</button>`;
+}
+
+// ── E5 DISKCORDE ──────────────────────────────────────────────────────────────
+function renderD5(){
+  const c=document.getElementById('d5-content');
+  if(!etat.discoBouton){
+    const btns=discoButtons.map(b=>{
+      const titresHtml=b.pistes.map(p=>`<div style="font-size:10px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.ordre?p.ordre+' ':''} ${p.nom}</div>`).join('');
+      return `<button class="btn-disco-bouton" onclick="send({type:'choisir_bouton_disco',numero:${b.num}})">
+        🎵 Groupe ${b.num}<br><small style="font-weight:500;opacity:.7">${b.pistes.length} titres</small>
+        <div style="margin-top:5px;text-align:left;">${titresHtml}</div>
+      </button>`;}).join('');
+    c.innerHTML=`<div class="sec-t" style="margin-bottom:9px;">Choisir un groupe de titres</div>
+      <div class="disco-boutons-grid">${btns||'<p style="color:#6b7280">Aucun fichier MP3 trouvé dans data/diskcorde/</p>'}</div>`;
+    return;
+  }
+  const pts_ordre=[5,5,3,3,1];
+  const dejaDecouvertes=(etat.discoDecouverte||0);
+  const pistesH=etat.discoPistes.map((p,i)=>{
+    // Les points de la prochaine découverte = pts_ordre[discoDecouverte courant]
+    const ptsTour=p.trouvee?0:(pts_ordre[dejaDecouvertes]||1);
+    const btnBonne=p.trouvee?'':(etat.buzzWinner?`<button class="btn-disco-bonne" onclick="send({type:'disco_bonne_reponse',index:${i}})">✅ Trouvée (+${ptsTour}pts)</button>`:'');
+    const eqLabel=p.trouvee?`<span class="disco-piste-eq">✅ ${p.trouveeParEquipe||''}</span>`:'';
+    const muted=discoMuted[i];
+    const nomAffiche=p.ordre?`<span style="font-size:11px;color:#6b7280;margin-right:5px;">${p.ordre}</span>${p.nom}`:p.nom;
+    const btnMute=p.trouvee?'':
+      `<button onclick="discoToggleMute(${i})" title="${muted?'Remettre le son':'Couper le son'}"
+        style="background:${muted?'#7f1d1d':'#374151'};border:none;border-radius:7px;padding:5px 10px;color:${muted?'#fca5a5':'#9ca3af'};font-size:14px;cursor:pointer;">${muted?'🔇':'🔊'}</button>`;
+    return `<div class="disco-piste${p.trouvee?' trouvee':''}${muted?' trouvee':''}">
+      <div class="disco-piste-num">${i+1}</div>
+      <div style="flex:1"><div class="disco-piste-nom">${nomAffiche}</div>${eqLabel}</div>
+      ${btnMute}
+      <div class="disco-piste-pts">${ptsTour}pts</div>${btnBonne}
+    </div>`;
+  }).join('');
+  let buzzH='';
+  if(etat.buzzWinner){
+    const col=getCouleur(etat.buzzWinner);
+    buzzH=`<div class="buzz-card" style="background:${col.bg};color:${col.tx};margin-bottom:8px;">
+      <div class="buzz-nom">🔔 ${etat.buzzWinner} — Choisir la chanson trouvée ↑</div>
+      <div class="buzz-btns">
+        <button class="btn-mauvaise" onclick="send({type:'disco_mauvaise_reponse'})">❌ Mauvaise (5s)</button>
+      </div></div>`;
+  }
+  const now=Date.now();
+  const bl=Object.entries(etat.buzzBloquees||{}).filter(([,ts])=>ts>now).map(([n,ts])=>`${n}(${Math.ceil((ts-now)/1000)}s)`);
+  const restantes=etat.discoPistes.filter(p=>!p.trouvee).length;
+  // Boutons lecture selon état
+  let ctrlBtns='';
+  if(!etat.discoEnCours){
+    const btnLabel= etat.discoDemarre ? '▶ Reprendre' : '▶ Lancer tous les titres';
+    const btnType = etat.discoDemarre ? 'disco_reprendre_tout' : 'disco_lancer_tout';
+    ctrlBtns=`<button class="btn-disco-play" onclick="send({type:'${btnType}'})">${btnLabel}</button>`;
+  } else {
+    ctrlBtns=`<button class="btn-disco-retour" style="background:#d97706;" onclick="send({type:'disco_pause_tout'})">⏸ Pause</button>`;
+  }
+  c.innerHTML=`
+    <div class="disco-ctrl">
+      ${ctrlBtns}
+      <button class="btn-disco-retour" onclick="send({type:'disco_retour'})">← Choisir un autre bouton</button>
+    </div>
+    ${buzzH}
+    <div class="disco-pistes">${pistesH}</div>
+    ${bl.length?`<div class="bloques-txt" style="margin-bottom:6px;">Bloqués: ${bl.join(', ')}</div>`:''}
+    ${restantes===0?'<div style="color:#34d399;font-weight:800;text-align:center;padding:8px;">🎉 Toutes les chansons trouvées !</div>':''}`;
+}
+
+// ── E6 JOJO ───────────────────────────────────────────────────────────────────
+function renderJ6(){
+  const c=document.getElementById('j6-content');
+
+  // Pas de liste tirée → bouton tirer + choix équipe
+  if(!etat.jojoListeCourante){
+    const eqBtns=etat.equipes.map(eq=>{
+      const col=getCouleur(eq.nom);
+      return `<button class="btn-attrib" style="background:${col.bg};color:${col.tx}" onclick="send({type:'jojo_choisir_equipe',equipe:'${eq.nom}'})">👤 ${eq.nom}</button>`;
+    }).join('');
+    c.innerHTML=`
+      <button class="btn-jojo-tirer" onclick="send({type:'jojo_tirer_liste'})">🎲 Tirer une liste au hasard</button>
+      <div style="color:#6b7280;font-size:12px;margin-bottom:6px;text-align:center;">Choisir l'équipe qui joue :</div>
+      <div class="attrib-btns">${eqBtns}</div>`;
+    return;
+  }
+
+  // Liste tirée mais pas d'équipe choisie → choix d'équipe
+  if(!etat.jojoEquipeCourante){
+    const eqBtns=etat.equipes.map(eq=>{
+      const col=getCouleur(eq.nom);
+      return `<button class="btn-attrib" style="background:${col.bg};color:${col.tx}" onclick="send({type:'jojo_choisir_equipe',equipe:'${eq.nom}'})">👤 ${eq.nom}</button>`;
+    }).join('');
+    c.innerHTML=`
+      <div style="color:#fbbf24;font-weight:800;margin-bottom:8px;">✅ Liste tirée — Choisir l'équipe :</div>
+      <div class="attrib-btns">${eqBtns}</div>
+      <button class="btn-jojo-tirer" style="margin-top:8px;background:#374151;" onclick="send({type:'jojo_tirer_liste'})">🎲 Retirer une liste</button>`;
+    return;
+  }
+
+  const eq=etat.jojoEquipeCourante;
+  const col=getCouleur(eq);
+  const q=etat.jojoListeCourante?.questions||[];
+  const idx=etat.jojoQuestionIdx; // -1 = pas commencé, 0+ = index de la dernière question révélée
+  const toutesRevélées=idx>=q.length-1&&idx>=0;
+  const attribuees=etat.jojoQuestionsAttributees||[];
+  // Barème : questions 0-2 = 1pt, 3-5 = 3pts, 6-8 = 5pts, 9 = 10pts
+  const jojoBareme=[1,1,1,3,3,3,5,5,5,10];
+
+  // Prochain index à attribuer (séquentiel) — premier non encore attribué
+  const prochainIdx=toutesRevélées?q.findIndex((_,i)=>!attribuees.includes(i)):-1;
+
+  // Toutes les questions révélées jusqu'à idx (inclus)
+  const questionsHtml=q.slice(0,idx+1).map((qtext,i)=>{
+    const deja=attribuees.includes(i);
+    const pts=jojoBareme[i]||1;
+    const couleur=pts===10?'#f59e0b':pts===5?'#16a34a':pts===3?'#2563eb':'#6b7280';
+    const badgePts=`<span style="background:${couleur};color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:800;margin-left:6px;">${pts}pt${pts>1?'s':''}</span>`;
+    if(deja){
+      return `<div class="jojo-q-past" style="opacity:.4;">
+        <div class="jojo-q-num-badge" style="display:flex;align-items:center;">Q${i+1}${badgePts}<span style="margin-left:8px;color:#34d399;font-size:11px;">✅ attribuée</span></div>
+        ${qtext}
+      </div>`;
+    }
+    // Attribuable seulement si toutes révélées ET c'est le prochain dans l'ordre
+    const estLeSuivant=toutesRevélées&&i===prochainIdx;
+    if(estLeSuivant){
+      return `<div class="jojo-q-current">
+        <div class="jojo-q-num-badge" style="display:flex;align-items:center;">Q${i+1} / ${q.length}${badgePts}</div>
+        ${qtext}
+        <div style="margin-top:10px;">
+          <button style="background:${col.bg};color:${col.tx};border:3px solid #000;border-radius:9px;padding:18px 28px;font-size:24px;font-weight:800;cursor:pointer;" onclick="send({type:'jojo_attribuer_question',index:${i},equipe:'${eq}'})">✅ +${pts}pts → ${eq}</button>
+        </div>
+      </div>`;
+    }
+    // Question révélée mais pas encore attribuable (pas encore le tour)
+    if(i===idx){
+      return `<div class="jojo-q-current">
+        <div class="jojo-q-num-badge" style="display:flex;align-items:center;">Q${i+1} / ${q.length}${badgePts}</div>
+        ${qtext}
+        ${!toutesRevélées?`<div style="margin-top:7px;color:#6b7280;font-size:12px;">⏳ Points attribuables après la dernière question</div>`:''}
+      </div>`;
+    }
+    return `<div class="jojo-q-past">
+      <div class="jojo-q-num-badge" style="display:flex;align-items:center;">Q${i+1}${badgePts}</div>
+      ${qtext}
+    </div>`;
+  }).join('');
+
+  // Boutons navigation
+  const terminee=idx>=q.length-1&&idx>=0;
+  const btnSuivante=!terminee
+    ?`<button class="btn-jojo-suivante" onclick="send({type:'jojo_question_suivante'})">${idx<0?'▶ Commencer':'➡ Question suivante'}</button>`
+    :`<button class="btn-jojo-suivante" disabled style="opacity:.4;">✅ Toutes révélées</button>`;
+  const btnFin=`<button class="btn-jojo-fin" onclick="send({type:'jojo_fin_tour'})">🏁 Terminer le tour</button>`;
+
+  const listeInfo=etat.jojoListeCourante?.liste?`Liste n°${etat.jojoListeCourante.liste}`:'';
+  const toutesAttribuees=toutesRevélées&&attribuees.length>=q.length;
+
+  c.innerHTML=`<div class="jojo-session">
+    <div class="jojo-session-titre">
+      <span>🎯 ${eq||'—'}</span>
+      <span class="jojo-liste-num">${listeInfo}</span>
+    </div>
+    ${idx<0?'<div style="color:#6b7280;font-size:13px;padding:8px 0;">Cliquez Commencer pour afficher la première question</div>':''}
+    ${toutesAttribuees?'<div style="color:#34d399;font-weight:800;text-align:center;padding:6px 0;">🎉 Toutes les questions attribuées !</div>':''}
+    <div class="jojo-questions-stack">${questionsHtml}</div>
+    <div class="jojo-ctrl">${btnSuivante}${btnFin}</div>
+  </div>`;
+}
+
+function finEpreuve(){
+  if(!etat?.mancheEnCours)return;
+  const sc=etat.scoresEpreuve[etat.mancheEnCours]||{};
+  let best=null,bestS=-1;
+  for(const [n,s] of Object.entries(sc))if(s>bestS){bestS=s;best=n;}
+  const v=best||(etat.equipes[0]?.nom);
+  if(v)send({type:'valider_epreuve',vainqueur:v});
+}
+function podium(){
+  if(!etat?.equipes.length)return;
+  const s=[...etat.equipes].sort((a,b)=>b.score-a.score);
+  alert('🏆 Résultats\n\n'+s.map((e,i)=>`${['🥇','🥈','🥉'][i]||'  '} ${e.nom} : ${e.score} pts`).join('\n'));
+}
+
+setInterval(()=>{
+  const ep=epreuves.find(e=>e.id===etat?.mancheEnCours);
+  if(ep?.mode==='musique')renderM();
+  if(ep?.mode==='descriptions')renderD4();
+  if(ep?.mode==='diskcorde')renderD5();
+  if(ep?.mode==='questions')renderQ();
+},500);
+
+// Init
+initSetup();
+connectWS();
+</script>
+<script src="built-with-claude.js"></script>
+</body>
+</html>

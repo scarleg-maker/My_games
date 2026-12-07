@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Affichage — Jori' Quizz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;background:#111827;overflow:hidden;}
+#s-acc{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;gap:28px;background:#111827;}
+#s-acc h1{font-size:52px;font-weight:900;color:#fbbf24;}
+#s-acc p{font-size:22px;color:#9ca3af;font-style:italic;}
+.scs{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
+.sc-box{padding:16px 30px;border-radius:18px;text-align:center;background:#1f2937;border:2px solid #374151;}
+.sc-box-nom{font-size:20px;font-weight:700;color:#9ca3af;margin-bottom:6px;}
+.sc-box-score{font-size:52px;font-weight:900;color:#f9fafb;}
+.ep-grid-acc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:860px;}
+.ep-acc{background:#1f2937;border-radius:16px;padding:18px 12px;text-align:center;border:2px solid #374151;}
+.ep-acc-num{font-size:12px;opacity:.5;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.ep-acc-nom{font-size:18px;font-weight:800;color:#f9fafb;}
+.ep-acc-win{font-size:15px;margin-top:6px;font-style:italic;opacity:.85;}
+.ep-acc.done{border-color:#fbbf24;}
+#s-ep{display:none;position:relative;overflow:hidden;min-height:100vh;flex-direction:column;}
+.ep-bg{position:absolute;inset:0;z-index:0;}
+.grad-1{background:linear-gradient(160deg,#ede9fe,#c4b5fd,#8b5cf6);}
+.grad-2{background:linear-gradient(160deg,#fef9c3,#fde68a,#f59e0b);}
+.grad-3{background:linear-gradient(160deg,#d1fae5,#6ee7b7,#10b981);}
+.grad-4{background:linear-gradient(160deg,#fee2e2,#fca5a5,#ef4444);}
+.grad-5{background:linear-gradient(160deg,#dbeafe,#93c5fd,#3b82f6);}
+.grad-6{background:linear-gradient(160deg,#fce7f3,#f9a8d4,#ec4899);}
+.ep-titre{position:relative;z-index:1;text-align:center;padding:1.8rem 2rem 0.6rem;font-size:40px;font-weight:900;color:#111;text-shadow:0 2px 10px rgba(255,255,255,0.5);}
+.info-ep{position:relative;z-index:1;margin:0 1.5rem 0.4rem;background:rgba(255,255,255,0.72);backdrop-filter:blur(8px);border-radius:18px;padding:14px 20px;}
+.info-ep-cat{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.6;margin-bottom:4px;}
+.info-ep-cat.musique-niveau{font-size:48px;letter-spacing:2px;opacity:1;margin-bottom:8px;line-height:1.1;}
+.info-ep-texte{font-size:36px;font-weight:800;color:#111;line-height:1.4;}
+.info-ep-pts{float:right;background:rgba(0,0,0,0.1);padding:10px 18px;border-radius:12px;font-size:38px;font-weight:900;color:#111;line-height:1;}
+.badge-film{background:#2563eb;color:#fff;padding:2px 9px;border-radius:7px;font-size:11px;font-weight:700;margin-left:5px;}
+.badge-serie{background:#7c3aed;color:#fff;padding:2px 9px;border-radius:7px;font-size:11px;font-weight:700;margin-left:5px;}
+.theme-ep{position:relative;z-index:1;margin:0 1.5rem 0.4rem;background:rgba(255,255,255,0.72);backdrop-filter:blur(8px);border-radius:18px;padding:16px 24px;text-align:center;}
+.theme-ep-label{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(0,0,0,0.5);margin-bottom:8px;}
+.theme-ep-nom{font-size:42px;font-weight:900;color:#111;margin-bottom:10px;}
+.theme-reveles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px;}
+.theme-revele-item{background:rgba(0,0,0,0.15);border-radius:10px;padding:7px 16px;font-size:22px;font-weight:800;color:#111;animation:popIn .35s ease;}
+@keyframes popIn{0%{transform:scale(0.5);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.desc-ep{position:relative;z-index:1;margin:0 1.5rem 0.4rem;background:rgba(255,255,255,0.72);backdrop-filter:blur(8px);border-radius:18px;padding:16px 24px;}
+.desc-ep-texte{font-size:34px;font-weight:700;color:#111;line-height:1.5;text-align:left;}
+.eq-disp-grid{position:relative;z-index:1;display:grid;flex:1;padding:0.6rem 1.2rem 0.4rem;gap:12px;}
+.eq-dsp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
+.eq-dsp-nom{font-size:34px;font-weight:900;color:#111;text-shadow:0 2px 6px rgba(255,255,255,0.4);}
+.eq-dsp-score{font-size:130px;font-weight:900;color:#111;line-height:1;text-shadow:0 4px 16px rgba(255,255,255,0.5);}
+@keyframes flash{0%{transform:scale(1)}30%{transform:scale(1.2)}100%{transform:scale(1)}}
+.flash{animation:flash .5s ease;}
+/* Buzz overlay plein écran */
+.buzz-ov{display:none;position:fixed;inset:0;z-index:10;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;background:rgba(0,0,0,0.95);}
+.buzz-ov.show{display:flex;}
+.buzz-bub{padding:28px 60px;border-radius:28px;font-size:80px;font-weight:900;box-shadow:0 8px 48px rgba(0,0,0,0.5);text-align:center;}
+@keyframes buzzIn{0%{transform:scale(0.7);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.buzz-bub{animation:buzzIn .4s ease forwards;}
+.timer-ov{display:none;position:absolute;top:38%;left:0;right:0;z-index:3;justify-content:center;pointer-events:none;}
+.timer-ov.show{display:flex;}
+.timer-bub{font-size:180px;font-weight:900;color:#111;text-shadow:0 5px 24px rgba(255,255,255,0.6);line-height:1;}
+.timer-bub.urgent{color:#dc2626;}
+.rep-ov{display:none;position:absolute;top:13%;left:2%;right:2%;z-index:3;pointer-events:none;}
+.rep-ov.show{display:grid;gap:14px;}
+.rep-bub{background:rgba(255,255,255,0.78);backdrop-filter:blur(10px);border-radius:20px;padding:16px 20px;text-align:center;}
+.rep-bub-nom{font-size:20px;font-weight:800;margin-bottom:8px;}
+.rep-bub-txt{font-size:28px;font-weight:700;color:#111;}
+.musique-ov{display:none;position:absolute;bottom:2%;left:0;right:0;z-index:2;justify-content:center;pointer-events:none;}
+.musique-ov.show{display:flex;}
+.musique-badge{background:rgba(0,0,0,0.35);backdrop-filter:blur(6px);border-radius:14px;padding:10px 24px;font-size:20px;font-weight:700;color:#fff;}
+
+/* ── E5 DISKCORDE spectateur ── */
+.disco-ov{display:none;position:absolute;top:12%;left:3%;right:3%;z-index:3;pointer-events:none;}
+.disco-ov.show{display:block;}
+.disco-pistes-spec{display:flex;flex-direction:column;gap:10px;}
+.disco-piste-spec{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,0.72);backdrop-filter:blur(8px);border-radius:16px;padding:14px 20px;transition:opacity .4s;}
+.disco-piste-spec.trouvee{opacity:.4;background:rgba(0,200,100,0.25);}
+.disco-piste-spec-num{font-size:28px;font-weight:900;color:#111;min-width:36px;text-align:center;}
+.disco-piste-spec-nom{flex:1;font-size:36px;font-weight:800;color:#111;}
+.disco-piste-spec-eq{font-size:16px;color:#065f46;font-weight:700;}
+.disco-piste-spec-pts{font-size:18px;font-weight:900;color:#d97706;}
+
+/* ── E6 JOJO spectateur ── */
+.jojo-ov{display:none;position:absolute;top:12%;left:3%;right:3%;z-index:3;pointer-events:none;}
+.jojo-ov.show{display:flex;flex-direction:column;align-items:center;gap:16px;}
+.jojo-equipe-spec{font-size:52px;font-weight:900;color:#111;text-shadow:0 2px 10px rgba(255,255,255,0.5);}
+.jojo-pts-spec{font-size:90px;font-weight:900;color:#111;text-shadow:0 4px 20px rgba(255,255,255,0.6);line-height:1;}
+.jojo-label-spec{font-size:18px;font-weight:700;color:rgba(0,0,0,0.55);text-shadow:0 2px 6px rgba(255,255,255,0.4);}
+@keyframes ptsFlash{0%{transform:scale(1)}30%{transform:scale(1.25)}100%{transform:scale(1)}}
+.jojo-pts-spec.flash{animation:ptsFlash .4s ease;}
+</style>
+</head>
+<body>
+
+<div id="s-acc">
+  <h1>Jori' Quizz</h1>
+  <p>Qui seront les plus forts ?</p>
+  <div class="scs" id="scs"></div>
+  <div class="ep-grid-acc" id="ep-grid-acc"></div>
+</div>
+
+<div id="s-ep">
+  <div class="ep-bg" id="ep-bg"></div>
+  <div class="ep-titre" id="ep-titre"></div>
+  <div class="info-ep"  id="info-ep"  style="display:none"></div>
+  <div class="theme-ep" id="theme-ep" style="display:none"></div>
+  <div class="desc-ep"  id="desc-ep"  style="display:none"></div>
+  <div class="eq-disp-grid" id="eq-disp-grid"></div>
+  <div class="buzz-ov"    id="buzz-ov"><div class="buzz-bub" id="buzz-bub"></div></div>
+  <div class="timer-ov"   id="timer-ov"><div class="timer-bub" id="timer-bub"></div></div>
+  <div class="rep-ov"     id="rep-ov"></div>
+  <div class="musique-ov" id="musique-ov"><div class="musique-badge" id="musique-badge"></div></div>
+  <div class="disco-ov"   id="disco-ov"></div>
+  <div class="jojo-ov"    id="jojo-ov"></div>
+</div>
+
+<script>
+let epreuves=[],etat=null,prevEtat=null;
+const COULEURS_AFF=[
+  {id:'rouge',   bg:'#dc2626',tx:'#fff'},
+  {id:'bleu',    bg:'#2563eb',tx:'#fff'},
+  {id:'vert',    bg:'#16a34a',tx:'#fff'},
+  {id:'orange',  bg:'#ea580c',tx:'#fff'},
+  {id:'violet',  bg:'#7c3aed',tx:'#fff'},
+  {id:'rose',    bg:'#db2777',tx:'#fff'},
+  {id:'cyan',    bg:'#0891b2',tx:'#fff'},
+  {id:'jaune',   bg:'#FFFF00',tx:'#000'},
+  {id:'lime',    bg:'#65a30d',tx:'#fff'},
+  {id:'blanc',   bg:'#e5e7eb',tx:'#374151'},
+];
+let equipesCouleurs={};
+function getCouleurAff(nomEquipe){
+  const cid=equipesCouleurs[nomEquipe];
+  if(cid){const c=COULEURS_AFF.find(x=>x.id===cid);if(c)return {bg:c.bg,tx:c.tx};}
+  const idx=(etat?.equipes||[]).findIndex(e=>e.nom===nomEquipe);
+  const c=COULEURS_AFF[Math.max(0,idx)]||COULEURS_AFF[0];
+  return {bg:c.bg,tx:c.tx};
+}
+const JOJO_PTS=[1,1,1,3,3,3,5,5,5,10];
+let prevJojoPts=0;
+
+function connectWS(){
+  const ws=new WebSocket(`ws://${location.host}`);
+  ws.onclose=()=>setTimeout(connectWS,2000);
+  ws.onerror=()=>ws.close();
+  ws.onmessage=e=>{try{handle(JSON.parse(e.data));}catch(err){}};
+}
+
+function handle(msg){
+  if(msg.type==='config'){epreuves=msg.epreuves;etat=msg.etat;if(msg.etat.equipesCouleurs)equipesCouleurs=msg.etat.equipesCouleurs;render();}
+  if(msg.type==='etat'){prevEtat=etat;etat=msg.etat;if(etat.equipesCouleurs)equipesCouleurs=etat.equipesCouleurs;render();}
+}
+
+function render(){
+  if(!etat)return;
+  const ep=epreuves.find(e=>e.id===etat.mancheEnCours);
+  if(!ep){
+    document.getElementById('s-acc').style.display='flex';
+    document.getElementById('s-ep').style.display='none';
+    renderAcc();return;
+  }
+  document.getElementById('s-acc').style.display='none';
+  document.getElementById('s-ep').style.display='flex';
+  renderEp(ep);
+}
+
+function renderAcc(){
+  document.getElementById('scs').innerHTML=etat.equipes.map(e=>
+    `<div class="sc-box"><div class="sc-box-nom">${e.nom}</div><div class="sc-box-score">${e.score}</div></div>`
+  ).join('');
+  document.getElementById('ep-grid-acc').innerHTML=epreuves.map(ep=>{
+    const v=etat.vainqueurs[ep.id];
+    return `<div class="ep-acc${v?' done':''}">
+      <div class="ep-acc-num">Épreuve ${ep.id}</div>
+      <div class="ep-acc-nom">${ep.nom}</div>
+      ${v?`<div class="ep-acc-win">🏆 ${v}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderEp(ep){
+  document.getElementById('ep-bg').className='ep-bg grad-'+ep.id;
+  document.getElementById('ep-titre').textContent=`E${ep.id} — ${ep.nom}`;
+  ['info-ep','theme-ep','desc-ep'].forEach(id=>document.getElementById(id).style.display='none');
+  ['disco-ov','jojo-ov'].forEach(id=>document.getElementById(id).className=id.replace('-','_').split('_')[0]+'-ov');
+
+  const niveaux={facile:'⭐ Facile',intermediaire:'⭐⭐ Intermédiaire',difficile:'⭐⭐⭐ Difficile'};
+
+  if(ep.mode==='questions'&&etat.questionCourante){
+    const q=etat.questionCourante;
+    const ie=document.getElementById('info-ep');ie.style.display='block';
+    ie.innerHTML=`<span class="info-ep-pts">${q.points}pt${q.points>1?'s':''}</span>
+      <div class="info-ep-cat">${niveaux[q.categorie]||q.categorie}</div>
+      <div class="info-ep-texte">${q.question}</div>`;
+  }
+  if(ep.mode==='musique'&&etat.musiqueCourante){
+    const m=etat.musiqueCourante;
+    const ie=document.getElementById('info-ep');ie.style.display='block';
+    const tb=m.type?`<span class="badge-${m.type==='Film'?'film':'serie'}">${m.type}</span>`:'';
+    ie.innerHTML=`<span class="info-ep-pts">${m.points}pt${m.points>1?'s':''}</span>
+      <div class="info-ep-cat musique-niveau">${niveaux[m.categorie]||m.categorie}${tb}</div>`;
+  }
+  if(ep.mode==='themes'&&etat.themeCourant){
+    const te=document.getElementById('theme-ep');te.style.display='block';
+    const reveles=etat.themeItemsReveles||[];
+    const itemsReveles=etat.themeCourant.liste.filter((_,i)=>reveles.includes(i));
+    const itemsH=itemsReveles.length
+      ? `<div class="theme-reveles">${itemsReveles.map(it=>`<span class="theme-revele-item">${it}</span>`).join('')}</div>`
+      : '';
+    te.innerHTML=`<div class="theme-ep-label">🎯 Thème du tour</div><div class="theme-ep-nom">${etat.themeCourant.theme}</div>${itemsH}`;
+  }
+  // Description E4 : affichage ligne par ligne
+  if(ep.mode==='descriptions'&&etat.descriptionCourante){
+    const de=document.getElementById('desc-ep');de.style.display='block';
+    const lignes=(etat.descriptionCourante.description||'').split('\n').filter(l=>l.trim());
+    const idx=etat.descLigneIdx??-1;
+    if(idx<0){
+      de.innerHTML=`<div class="desc-ep-texte" style="opacity:.4;font-style:italic;">En attente de la première ligne...</div>`;
+    } else {
+      const visibles=lignes.slice(0,idx+1);
+      de.innerHTML=`<div class="desc-ep-texte">${visibles.map(l=>`<div style="margin-bottom:6px;">• ${l}</div>`).join('')}</div>`;
+    }
+  }
+
+  // Scores
+  const cols=etat.equipes.length;
+  const grid=document.getElementById('eq-disp-grid');
+  grid.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+
+  // Pour E6 Jojo : cacher les scores pendant un tour actif et afficher le panel dédié
+  if(ep.mode==='jojo'&&etat.jojoEquipeCourante){
+    grid.style.display='none';
+    renderJojoSpec();
+  }else{
+    grid.style.display='';
+    document.getElementById('jojo-ov').className='jojo-ov';
+    grid.innerHTML=etat.equipes.map((eq,i)=>{
+      const prev=prevEtat?prevEtat.equipes[i]?.score:eq.score;
+      return `<div class="eq-dsp">
+        <div class="eq-dsp-nom">${eq.nom}</div>
+        <div class="eq-dsp-score${eq.score!==prev?' flash':''}">${eq.score}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Buzz overlay plein écran
+  const bo=document.getElementById('buzz-ov'),bb=document.getElementById('buzz-bub');
+  const hasBuzz=['musique','descriptions','buzzer','diskcorde'].includes(ep.mode);
+  if(hasBuzz&&etat.buzzWinner){
+    const col=getCouleurAff(etat.buzzWinner);
+    bb.style.background=col.bg;bb.style.color=col.tx;
+    bb.textContent='🔔 '+etat.buzzWinner+' !!!';bo.className='buzz-ov show';
+  }else bo.className='buzz-ov';
+
+  // Timer overlay (E1)
+  const to=document.getElementById('timer-ov'),tb2=document.getElementById('timer-bub');
+  if(ep.mode==='questions'&&(etat.timerActif||etat.timerValeur>0)){
+    tb2.textContent=etat.timerValeur>0?etat.timerValeur:'⏰';
+    tb2.className='timer-bub'+(etat.timerValeur<=3&&etat.timerActif?' urgent':'');
+    to.className='timer-ov show';
+  }else to.className='timer-ov';
+
+  // Réponses overlay (E1)
+  const ro=document.getElementById('rep-ov');
+  if(ep.mode==='questions'&&etat.reponseRevealQ&&Object.keys(etat.reponsesTexte).length){
+    ro.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+    ro.innerHTML=etat.equipes.map(eq=>`
+      <div class="rep-bub">
+        <div class="rep-bub-nom">${eq.nom}</div>
+        <div class="rep-bub-txt">${etat.reponsesTexte[eq.nom]||'—'}</div>
+      </div>`).join('');
+    ro.className='rep-ov show';
+  }else{ro.className='rep-ov';ro.innerHTML='';}
+
+  // Musique overlay (E2)
+  const mo=document.getElementById('musique-ov'),mb=document.getElementById('musique-badge');
+  if(ep.mode==='musique'&&etat.musiqueCourante&&etat.musiqueStatut!=='stop'){
+    const niveaux2={facile:'⭐ Facile',intermediaire:'⭐⭐ Intermédiaire',difficile:'⭐⭐⭐ Difficile'};
+    mb.textContent=(etat.musiqueStatut==='play'?'🎵 ':'⏸ ')+(etat.musiqueCourante.type?etat.musiqueCourante.type+' — ':'')+niveaux2[etat.musiqueCourante.categorie];
+    mo.className='musique-ov show';
+  }else mo.className='musique-ov';
+
+  // Diskcorde overlay (E5)
+  if(ep.mode==='diskcorde'&&etat.discoPistes?.length){
+    renderDiscoSpec();
+  }
+}
+
+function renderDiscoSpec(){
+  const do_=document.getElementById('disco-ov');
+  const pts_ordre=[5,5,3,3,1];
+  const pistesH=etat.discoPistes.map((p,i)=>`
+    <div class="disco-piste-spec${p.trouvee?' trouvee':''}">
+      <div class="disco-piste-spec-num">${i+1}</div>
+      <div class="disco-piste-spec-nom">${p.trouvee?p.nom:'???'}</div>
+      ${p.trouvee?`<div class="disco-piste-spec-eq">✅ ${p.trouveeParEquipe||''}</div>`:''}
+      <div class="disco-piste-spec-pts">${pts_ordre[i]}pts</div>
+    </div>`).join('');
+  do_.innerHTML=`<div class="disco-pistes-spec">${pistesH}</div>`;
+  do_.className='disco-ov show';
+}
+
+function renderJojoSpec(){
+  const jo=document.getElementById('jojo-ov');
+  const eq=etat.jojoEquipeCourante;
+  const pts=etat.jojoPointsTour||0;
+  const prevPts=prevEtat?.jojoPointsTour||0;
+  const flashCls=pts!==prevPts?' flash':'';
+  jo.innerHTML=`
+    <div class="jojo-equipe-spec">🎯 ${eq}</div>
+    <div class="jojo-label-spec">Points accumulés</div>
+    <div class="jojo-pts-spec${flashCls}">${pts}</div>`;
+  jo.className='jojo-ov show';
+}
+
+connectWS();
+</script>
+<script src="built-with-claude.js"></script>
+</body>
+</html>

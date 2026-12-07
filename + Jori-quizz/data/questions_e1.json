@@ -1,0 +1,50 @@
+{
+  "facile": {
+    "points": 1,
+    "duree": 10,
+    "questions": [
+      { "question": "Quelle est la capitale de la France ?", "reponse": "Paris" },
+      { "question": "Combien font 7 x 8 ?", "reponse": "56" },
+      { "question": "Quel animal est le plus grand du monde ?", "reponse": "La baleine bleue" },
+      { "question": "Quelle est la couleur du ciel par beau temps ?", "reponse": "Bleu" },
+      { "question": "Combien y a-t-il de jours dans une semaine ?", "reponse": "7" },
+      { "question": "Quel est le premier mois de l'année ?", "reponse": "Janvier" },
+      { "question": "Combien de côtés a un triangle ?", "reponse": "3" },
+      { "question": "Quelle planète est la plus proche du Soleil ?", "reponse": "Mercure" },
+      { "question": "Quel est l'animal symbole de l'Australie ?", "reponse": "Le kangourou" },
+      { "question": "Combien de continents y a-t-il sur Terre ?", "reponse": "7" }
+    ]
+  },
+  "intermediaire": {
+    "points": 3,
+    "duree": 15,
+    "questions": [
+      { "question": "En quelle année a eu lieu la Révolution française ?", "reponse": "1789" },
+      { "question": "Quel est le symbole chimique de l'or ?", "reponse": "Au" },
+      { "question": "Qui a écrit Les Misérables ?", "reponse": "Victor Hugo" },
+      { "question": "Quelle est la monnaie du Japon ?", "reponse": "Le yen" },
+      { "question": "Combien de planètes y a-t-il dans le système solaire ?", "reponse": "8" },
+      { "question": "Quel est le plus long fleuve du monde ?", "reponse": "Le Nil ou l'Amazone selon les sources" },
+      { "question": "Dans quel pays se trouve le mont Everest ?", "reponse": "Népal (et Chine)" },
+      { "question": "Qui a peint la Joconde ?", "reponse": "Léonard de Vinci" },
+      { "question": "Quelle est la formule chimique de l'eau ?", "reponse": "H2O" },
+      { "question": "En quelle année l'homme a-t-il marché sur la Lune pour la première fois ?", "reponse": "1969" }
+    ]
+  },
+  "difficile": {
+    "points": 5,
+    "duree": 20,
+    "questions": [
+      { "question": "Quel est le plus petit os du corps humain ?", "reponse": "L'étrier (dans l'oreille)" },
+      { "question": "Quelle est la vitesse de la lumière en km/s ?", "reponse": "299 792 km/s" },
+      { "question": "Qui a inventé le téléphone ?", "reponse": "Alexander Graham Bell" },
+      { "question": "Quelle est la capitale de l'Islande ?", "reponse": "Reykjavik" },
+      { "question": "En quelle année a été fondée la ville de Rome ?", "reponse": "753 av. J.-C." },
+      { "question": "Quel élément chimique a le numéro atomique 79 ?", "reponse": "L'or (Au)" },
+      { "question": "Combien de symphonies Beethoven a-t-il composées ?", "reponse": "9" },
+      { "question": "Quel est le pays le plus grand du monde en superficie ?", "reponse": "La Russie" },
+      { "question": "Qui a développé la théorie de la relativité générale ?", "reponse": "Albert Einstein" },
+      { "question": "Quelle est la langue la plus parlée dans le monde ?", "reponse": "Le mandarin (chinois)" }
+    ]
+  }
+}

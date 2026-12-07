@@ -1,0 +1,9 @@
+========================================
+  Jori' Quizz — Sauvegarde
+========================================
+Date      : 04/12/2026 15:47
+Équipes   : Orange, Bleu, Blanc, Cyan
+Manche    : Accueil
+Scores    : Orange=0, Bleu=0, Blanc=0, Cyan=0
+Vainqueurs: aucun
+========================================
