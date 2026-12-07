@@ -48,18 +48,12 @@
   }
 
   // -------- Invitation du salon : code, lien /CODE/rejoindre et QR code --------
-  // Si la page maitre est ouverte via "localhost", on utilise l'adresse reseau du serveur
-  // pour que le lien, le QR code et les liens des joueurs fonctionnent depuis un autre appareil.
-  let networkOrigin = null;   // ex. "http://192.168.1.42:7777", ou null si aucune adresse reseau
+  // Les liens et le QR code utilisent l'adresse de la page courante (ex. http://localhost:7777).
   let knownPlayerCount = 0;
-
-  const isLocalHostName = () => ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const inviteOrigin = () => (isLocalHostName() && networkOrigin) ? networkOrigin : window.location.origin;
+  const inviteOrigin = () => window.location.origin;
 
   function renderInvite() {
     const url = `${inviteOrigin()}/${Salon.code}/rejoindre`;
-    const note = (isLocalHostName() && !networkOrigin)
-      ? '<div class="invite-note">Adresse reseau non detectee : seuls les appareils de cet ordinateur pourront rejoindre.</div>' : '';
     serverIpBadge.innerHTML = `
       <div class="invite">
         <div class="qr" id="qr"></div>
@@ -67,7 +61,6 @@
           <div class="invite-code">Salon <b>${Salon.esc(Salon.code)}</b></div>
           <div class="invite-help">Les joueurs scannent le QR code, ouvrent ce lien, ou tapent le code sur la page d'accueil :</div>
           <div class="invite-url"><code>${Salon.esc(url)}</code> <button class="copy-ip-btn" id="copy-invite-btn">copier</button></div>
-          ${note}
           <a class="invite-home" href="/">Changer de salon</a>
         </div>
       </div>`;
@@ -81,18 +74,6 @@
   }
   renderInvite();
   Salon.recent.add(Salon.code, 'maitre');
-
-  (async function loadServerInfo() {
-    try {
-      const data = await (await fetch('/api/server-info')).json();
-      const ips = data.ips || [];
-      if (ips.length > 0) networkOrigin = `http://${ips[0]}:${data.port}`;
-    } catch (e) {
-      console.error('Impossible de recuperer /api/server-info', e);
-    }
-    renderInvite();
-    if (knownPlayerCount > 0) { lastLinksCount = 0; renderLinks(knownPlayerCount); }
-  })();
 
   // -------- resume a previously saved full game --------
   function fmtDate(iso) {
@@ -225,6 +206,13 @@
   }
 
   function buildRows(n) {
+    // conserve les noms / soldes / historiques deja saisis quand on regenere la liste
+    const kept = [...playersForm.querySelectorAll('.setup-row')].map(r => ({
+      name: r.querySelector('.p-name').value,
+      balance: r.querySelector('.p-balance').value,
+      history: r.dataset.history || '[]',
+      hint: (r.querySelector('.load-hint') || {}).textContent || ''
+    }));
     playersForm.innerHTML = '';
     for (let i = 1; i <= n; i++) {
       const row = document.createElement('div');
@@ -232,7 +220,7 @@
       row.innerHTML = `
         <div class="num-badge">${i}</div>
         <input type="text" placeholder="Nom du joueur ${i}" class="p-name" value="Joueur ${i}">
-        <input type="number" placeholder="Mise de depart" class="p-balance" value="500" min="0">
+        <input type="number" placeholder="Mise de depart" class="p-balance" value="50" min="0">
         <button type="button" class="btn-outline p-load">Charger solde</button>
       `;
       playersForm.appendChild(row);
@@ -243,6 +231,13 @@
         hint = document.createElement('div');
         hint.className = 'load-hint';
         row.appendChild(hint);
+      }
+      const k = kept[i - 1];
+      if (k) {
+        row.querySelector('.p-name').value = k.name;
+        row.querySelector('.p-balance').value = k.balance;
+        row.dataset.history = k.history;
+        hint.textContent = k.hint;
       }
 
       row.querySelector('.p-load').addEventListener('click', async () => {
@@ -266,7 +261,7 @@
   }
 
   generateBtn.addEventListener('click', () => {
-    const n = Math.max(1, Math.min(10, parseInt(playerCountInput.value, 10) || 1));
+    const n = Math.max(1, Math.min(30, parseInt(playerCountInput.value, 10) || 1));
     buildRows(n);
   });
   buildRows(parseInt(playerCountInput.value, 10) || 2);
@@ -286,13 +281,14 @@
     socket.emit('create-game', { players });
   });
 
-  let lastLinksCount = 0;
-  function renderLinks(count) {
-    if (count === lastLinksCount) return;
-    lastLinksCount = count;
+  let lastLinksKey = '';
+  function renderLinks(nums) {
+    const key = nums.join(',');
+    if (key === lastLinksKey) return;
+    lastLinksKey = key;
     linksBox.innerHTML = '';
     const origin = inviteOrigin();
-    for (let i = 1; i <= count; i++) {
+    for (const i of nums) {
       const url = `${origin}/${Salon.code}/joueur${i}`;
       const item = document.createElement('div');
       item.className = 'link-item';
@@ -307,14 +303,14 @@
   }
 
   let dashboardShown = false;
-  function showDashboard(count) {
+  function showDashboard(nums) {
     dashboardShown = true;
     setupScreen.style.display = 'none';
     resumeScreen.classList.add('hidden');
     soldesScreen.classList.add('hidden');
     dashboardScreen.style.display = 'block';
-    lastLinksCount = 0; // reconstruit toujours les liens, meme si le nombre de joueurs est identique
-    renderLinks(count);
+    lastLinksKey = ''; // reconstruit toujours les liens
+    renderLinks(nums);
   }
   function showSetup() {
     dashboardShown = false;
@@ -324,7 +320,7 @@
     loadSoldesList();
   }
 
-  socket.on('game-created', ({ count }) => showDashboard(count));
+  socket.on('game-created', ({ count }) => showDashboard(Array.from({ length: count }, (_, i) => i + 1)));
 
   socket.on('player-added', ({ num, name }) => {
     addPlayerHint.textContent = `${name} a rejoint la table (Joueur ${num}).`;
@@ -360,13 +356,79 @@
     pendingAddPlayerHistory = [];
   });
 
-  socket.on('state-update', (state) => {
+  // -------- renommer / exclure un joueur (avec validation) --------
+  // L'etat est rediffuse a chaque mise : on garde l'edition en cours dans ces variables.
+  let editing = null;          // { num, value }
+  let confirmExclude = null;   // num du joueur dont l'exclusion attend confirmation
+  const nameCell = (p, bankrupt) => {
+    if (editing && editing.num === p.num) {
+      return `<span class="name-edit"><input type="text" class="rename-input" data-num="${p.num}" maxlength="20" value="${Salon.esc(editing.value)}">
+        <button class="mini-btn ok" data-act="rename-ok" data-num="${p.num}" title="Valider">✔</button>
+        <button class="mini-btn" data-act="rename-cancel" data-num="${p.num}" title="Annuler">✖</button></span>`;
+    }
+    return `${Salon.esc(p.name)}${bankrupt ? ' ⚠️' : ''} <button class="mini-btn" data-act="rename" data-num="${p.num}" title="Modifier le nom">✏️</button>`;
+  };
+  const excludeCell = (p) => confirmExclude === p.num
+    ? `<span class="exclude-confirm">Exclure ${Salon.esc(p.name)} ?
+         <button class="mini-btn danger" data-act="exclude-yes" data-num="${p.num}">Confirmer</button>
+         <button class="mini-btn" data-act="exclude-no" data-num="${p.num}">Annuler</button></span>`
+    : `<button class="mini-btn danger" data-act="exclude" data-num="${p.num}">Exclure</button>`;
+
+  function submitRename(num) {
+    const inp = playersTbody.querySelector(`.rename-input[data-num="${num}"]`);
+    const value = (inp ? inp.value : editing && editing.value || '').trim();
+    if (!value) { alert('Le nom ne peut pas etre vide.'); return; }
+    socket.emit('rename-player', { num, name: value });
+  }
+  playersTbody.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const num = parseInt(b.dataset.num, 10);
+    const cur = lastState && lastState.players.find(p => p.num === num);
+    const name = cur ? cur.name : '';
+    switch (b.dataset.act) {
+      case 'rename': editing = { num, value: name }; confirmExclude = null; refreshRows(); break;
+      case 'rename-cancel': editing = null; refreshRows(); break;
+      case 'rename-ok': submitRename(num); break;
+      case 'exclude': confirmExclude = num; editing = null; refreshRows(); break;
+      case 'exclude-no': confirmExclude = null; refreshRows(); break;
+      case 'exclude-yes': confirmExclude = null; socket.emit('exclude-player', { num }); break;
+    }
+  });
+  playersTbody.addEventListener('input', (e) => {
+    if (e.target.classList.contains('rename-input') && editing) editing.value = e.target.value;
+  });
+  playersTbody.addEventListener('keydown', (e) => {
+    if (!e.target.classList.contains('rename-input')) return;
+    const num = parseInt(e.target.dataset.num, 10);
+    if (e.key === 'Enter') submitRename(num);
+    if (e.key === 'Escape') { editing = null; refreshRows(); }
+  });
+  let lastState = null;
+  function refreshRows() { if (lastState) onState(lastState); }
+  socket.on('player-renamed', ({ num }) => { if (editing && editing.num === num) editing = null; refreshRows(); });
+  socket.on('player-excluded', ({ name }) => {
+    addPlayerHint.textContent = `${name} a ete exclu(e) de la partie.`;
+    setTimeout(() => (addPlayerHint.textContent = ''), 4000);
+  });
+  socket.on('player-error', (d) => alert(d.message || 'Action impossible.'));
+
+  function onState(state) {
+    lastState = state;
+    if (editing && !state.players.some(p => p.num === editing.num)) editing = null;
+    if (confirmExclude && !state.players.some(p => p.num === confirmExclude)) confirmExclude = null;
     noRoomBanner.classList.add('hidden');
     knownPlayerCount = state.players.length;
     // la page suit l'etat reel du salon : partie en cours -> tableau de bord, sinon configuration
-    if (state.started && !dashboardShown) showDashboard(state.players.length);
+    if (state.started && !dashboardShown) showDashboard(state.players.map(p => p.num));
     else if (!state.started && dashboardShown) showSetup();
-    renderLinks(state.players.length);
+    renderLinks(state.players.map(p => p.num));
+    // l'etat est rediffuse a chaque mise : on garde la saisie et le focus des champs "Recharger"
+    const rechargeDraft = {};
+    playersTbody.querySelectorAll('.recharge-input').forEach(inp => { rechargeDraft[inp.dataset.num] = inp.value; });
+    const active = document.activeElement;
+    const focusNum = active && active.classList && active.classList.contains('recharge-input') ? active.dataset.num : null;
+    const selStart = focusNum ? active.selectionStart : null, selEnd = focusNum ? active.selectionEnd : null;
     playersTbody.innerHTML = '';
     state.players.forEach(p => {
       const isBankrupt = p.balance < 1 && p.totalBet === 0;
@@ -374,18 +436,28 @@
       if (isBankrupt) tr.className = 'bankrupt';
       tr.innerHTML = `
         <td><span class="dot ${p.connected ? 'on' : 'off'}"></span></td>
-        <td>${Salon.esc(p.name)}${isBankrupt ? ' ⚠️' : ''}</td>
+        <td>${nameCell(p, isBankrupt)}</td>
         <td>${p.balance.toFixed(2)} €</td>
         <td>${p.totalBet.toFixed(2)} €</td>
         <td>
           <div class="recharge-cell">
-            <input type="number" class="recharge-input" min="1" value="50" data-num="${p.num}">
+            <input type="number" class="recharge-input" min="1" value="${rechargeDraft[p.num] !== undefined ? rechargeDraft[p.num] : 50}" data-num="${p.num}">
             <button class="recharge-btn" data-num="${p.num}">+ Ajouter</button>
           </div>
+          <div class="exclude-cell">${excludeCell(p)}</div>
         </td>
       `;
       playersTbody.appendChild(tr);
     });
+
+    if (editing && !focusNum) {
+      const ri = playersTbody.querySelector(`.rename-input[data-num="${editing.num}"]`);
+      if (ri) { ri.focus(); ri.setSelectionRange(ri.value.length, ri.value.length); }
+    }
+    if (focusNum) {
+      const inp = playersTbody.querySelector(`.recharge-input[data-num="${focusNum}"]`);
+      if (inp) { inp.focus(); try { inp.setSelectionRange(selStart, selEnd); } catch (e) {} }
+    }
 
     playersTbody.querySelectorAll('.recharge-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -394,6 +466,7 @@
         const amount = parseFloat(input.value);
         if (!amount || amount <= 0) return;
         socket.emit('add-funds', { num, amount });
+        input.value = 50;
       });
     });
 
@@ -414,7 +487,8 @@
       spinBtn.disabled = false;
       statusLine.textContent = 'Pret pour un nouveau tirage';
     }
-  });
+  }
+  socket.on('state-update', onState);
 
   // -------- wheel ---------
   const canvas = document.getElementById('wheel-canvas');
@@ -450,6 +524,7 @@
   autoIntervalSelect.addEventListener('change', sendAutoMode);
 
   let nextSpinAt = null;
+  let autoMaxSec = 30;   // jamais plus que l'intervalle choisi par le maitre
   let countdownTick = null;
 
   function updateCountdownDisplay() {
@@ -457,7 +532,7 @@
       autoCountdown.classList.add('hidden');
       return;
     }
-    const remaining = Math.max(0, Math.ceil((nextSpinAt - Date.now()) / 1000));
+    const remaining = Math.min(autoMaxSec, Math.max(0, Math.ceil((nextSpinAt - Date.now()) / 1000)));
     autoCountdownValue.textContent = remaining;
     autoCountdown.classList.remove('hidden');
   }
@@ -465,7 +540,9 @@
   socket.on('auto-state', (data) => {
     autoModeCheckbox.checked = !!data.autoMode;
     if (data.autoIntervalSec) autoIntervalSelect.value = String(data.autoIntervalSec);
-    nextSpinAt = data.nextSpinAt || null;
+    if (data.autoIntervalSec) autoMaxSec = data.autoIntervalSec;
+    nextSpinAt = (typeof data.remainingMs === 'number') ? Date.now() + data.remainingMs
+      : (data.nextSpinAt || null);
     updateCountdownDisplay();
     clearInterval(countdownTick);
     if (nextSpinAt) countdownTick = setInterval(updateCountdownDisplay, 250);

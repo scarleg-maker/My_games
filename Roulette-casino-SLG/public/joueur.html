@@ -24,11 +24,11 @@
   .auto-countdown-badge {
     display:flex; flex-direction:column; align-items:center; gap:3px;
     background: rgba(0,0,0,.28); border:1.5px solid var(--felt-line); border-radius:10px;
-    padding: 8px 20px;
+    padding: 8px 20px; min-width: 150px; box-sizing: border-box; flex-shrink: 0;
     transition: background .25s ease, border-color .25s ease;
   }
   .auto-countdown-badge .label { font-size:12px; }
-  .auto-countdown-badge .amount { font-family:'Cinzel'; font-weight:800; font-size:38px; line-height:1; transition: color .25s ease; }
+  .auto-countdown-badge .amount { font-family:'Cinzel'; font-weight:800; font-size:38px; line-height:1; min-width:2.2ch; text-align:center; font-variant-numeric: tabular-nums; transition: color .25s ease; }
   .auto-countdown-badge.warning {
     background: rgba(124,31,43,.4); border-color: #a5293a;
     animation: countdownPulse 1s ease-in-out infinite;
@@ -336,6 +336,7 @@
     <div><div class="label">Joueur</div><div class="player-name" id="player-name">—</div></div>
     <div><div class="label">Solde</div><div class="amount" id="balance-amount">0,00 €</div></div>
     <button class="quit-link" id="quit-btn">Sauvegarder &amp; quitter</button>
+    <button class="quit-link" id="leave-btn" title="Quitter definitivement la partie">Quitter la partie</button>
   </div>
 </div>
 
@@ -478,6 +479,20 @@
     <h2 class="display">Solde epuise</h2>
     <p style="color:var(--muted); margin: 10px 0 18px;">Vous n'avez plus d'argent a miser. Vous pouvez sauvegarder votre solde pour la prochaine partie.</p>
     <button class="btn" id="bankrupt-save-btn">Sauvegarder &amp; quitter</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="excluded-overlay">
+  <div class="card">
+    <h2 class="display">Vous avez ete exclu</h2>
+    <p style="color:var(--muted); margin-top:10px;">Le maitre du jeu vous a retire de la partie. Votre solde a ete sauvegarde. Vous pouvez fermer cet ecran.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="left-overlay">
+  <div class="card">
+    <h2 class="display">Vous avez quitte la partie</h2>
+    <p style="color:var(--muted); margin-top:10px;">Votre place est liberee et votre solde a ete sauvegarde. Vous pouvez fermer cet ecran.</p>
   </div>
 </div>
 

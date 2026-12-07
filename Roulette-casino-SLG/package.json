@@ -1,6 +1,6 @@
 {
   "name": "roulette-casino-slg",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Simulation de roulette de casino multi-joueurs avec salons (parties separees)",
   "main": "server.js",
   "scripts": {

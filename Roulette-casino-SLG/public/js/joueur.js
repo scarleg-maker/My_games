@@ -571,6 +571,21 @@
   });
   el('bankrupt-save-btn').addEventListener('click', doSaveQuit);
 
+  el('leave-btn').addEventListener('click', () => {
+    if (confirm('Quitter DEFINITIVEMENT la partie ?\nVos mises en cours sont remboursees, votre solde est sauvegarde et votre place est liberee.')) {
+      socket.emit('leave-game');
+    }
+  });
+  function showRemoved(id) {
+    bankruptOverlay.classList.add('hidden');
+    waitingOverlay.classList.add('hidden');
+    el(id).classList.remove('hidden');
+    socket.io.opts.reconnection = false;   // inutile de se reconnecter : la place n'existe plus
+  }
+  socket.on('excluded', () => showRemoved('excluded-overlay'));
+  socket.on('left-confirmed', () => showRemoved('left-overlay'));
+  socket.on('name-update', ({ name }) => { playerNameEl.textContent = name; });
+
   socket.on('quit-confirmed', () => {
     bankruptOverlay.classList.add('hidden');
     goodbyeOverlay.classList.remove('hidden');
@@ -578,6 +593,7 @@
 
   // -------------------- Auto-spin countdown --------------------
   let nextSpinAt = null;
+  let autoMaxSec = 30;   // jamais plus que l'intervalle choisi par le maitre
   let countdownTick = null;
 
   function updateCountdown() {
@@ -586,14 +602,16 @@
       autoCountdownBadge.classList.remove('warning');
       return;
     }
-    const remaining = Math.max(0, Math.ceil((nextSpinAt - Date.now()) / 1000));
+    const remaining = Math.min(autoMaxSec, Math.max(0, Math.ceil((nextSpinAt - Date.now()) / 1000)));
     autoCountdownValue.textContent = remaining;
     autoCountdownBadge.classList.remove('hidden');
     autoCountdownBadge.classList.toggle('warning', remaining <= 7);
   }
 
   socket.on('auto-state', (data) => {
-    nextSpinAt = data.nextSpinAt || null;
+    if (data.autoIntervalSec) autoMaxSec = data.autoIntervalSec;
+    nextSpinAt = (typeof data.remainingMs === 'number') ? Date.now() + data.remainingMs
+      : (data.nextSpinAt || null);
     updateCountdown();
     clearInterval(countdownTick);
     if (nextSpinAt) countdownTick = setInterval(updateCountdown, 250);

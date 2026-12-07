@@ -30,8 +30,8 @@ fenetre noire ouverte pendant la partie ; fermez-la pour arreter le serveur.
 1. Sur l'ordinateur du maitre du jeu, ouvrez **http://localhost:7777/** et
    cliquez sur **Creer un salon** : vous arrivez sur la table du maitre
    (`/K7QF`, le code change a chaque salon). En haut de la page, un encart
-   donne le code du salon, le lien d'invitation et un **QR code** ; l'adresse
-   reseau du serveur (ex: `192.168.1.20`) est detectee automatiquement.
+   donne le code du salon, le lien d'invitation et un **QR code** (liens en
+   `http://localhost:7777/...`).
 2. Indiquez le nombre de joueurs, leur nom et leur mise de depart (vous pouvez
    recuperer le solde sauvegarde d'une partie precedente via "Charger solde"),
    puis cliquez sur **Demarrer la partie**. Des liens apparaissent, un par
@@ -216,3 +216,16 @@ ecran.
 | Transversale double (6 numeros) | x6                         |
 | Colonne / Tiers (12 numeros)    | x3                         |
 | Rouge / Noir, Pair / Impair, Manque / Passe | x2             |
+
+## Gerer les joueurs en cours de partie
+
+- **Renommer** : sur la page maitre, le crayon a cote du nom ouvre un champ ;
+  `✔` (ou Entree) valide, `✖` (ou Echap) annule. Le nom (20 caracteres max) doit
+  etre non vide et different de celui des autres joueurs. L'ecran du joueur est
+  mis a jour aussitot.
+- **Exclure** : le bouton *Exclure* demande une confirmation (*Confirmer* /
+  *Annuler*). Le joueur est retire definitivement (mises du tour remboursees,
+  solde sauvegarde, place et lien retires). Impossible pendant un tirage.
+- **Quitter la partie** : bouton cote joueur (avec confirmation), meme effet
+  qu'une exclusion volontaire. *Sauvegarder & quitter* reste disponible pour
+  partir en gardant sa place.

@@ -6,7 +6,6 @@ const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
 const fs = require('fs');
-const os = require('os');
 const R = require('./roulette');
 
 const app = express();
@@ -24,18 +23,6 @@ const PURGE_INTERVAL_MS = Number(process.env.PURGE_INTERVAL_MS) || 10 * 60 * 100
 const MAX_ROOMS = 300;
 
 fs.mkdirSync(SALONS_DIR, { recursive: true });
-
-// Adresses IPv4 locales (hors loopback) utilisables par les autres appareils du reseau.
-function getLocalIPs() {
-  const nets = os.networkInterfaces();
-  const ips = [];
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name] || []) {
-      if (net.family === 'IPv4' && !net.internal) ips.push(net.address);
-    }
-  }
-  return ips;
-}
 
 // ---------------------------------------------------------------------------
 // Codes de salon et dossiers de sauvegarde (un dossier par salon)
@@ -135,7 +122,7 @@ function publicState(room) {
   return {
     started: game.started,
     spinning: game.spinning,
-    players: Object.values(game.players).map(p => ({
+    players: Object.values(game.players).filter(p => !p.removed).map(p => ({
       num: p.num, name: p.name, balance: p.balance,
       connected: p.connected, totalBet: R.totalBetOf(p),
       historyCount: (p.roundHistory || []).length
@@ -151,7 +138,8 @@ function autoState(room) {
     started: game.started,
     autoMode: game.autoMode,
     autoIntervalSec: game.autoIntervalSec,
-    nextSpinAt: game.nextSpinAt
+    nextSpinAt: game.nextSpinAt,
+    remainingMs: game.nextSpinAt ? Math.max(0, game.nextSpinAt - Date.now()) : null   // independant de l'horloge du client
   };
 }
 
@@ -203,7 +191,7 @@ function performSpin(room) {
   setTimeout(() => {
     if (room.destroyed || room.game !== game) return;   // salon supprime ou partie remplacee entre-temps
 
-    Object.values(game.players).forEach(p => {
+    Object.values(game.players).filter(p => !p.removed).forEach(p => {
       const betsSnapshot = { ...p.bets };
       const miseTotale = R.totalBetOf(p);
       let winnings = 0;
@@ -263,11 +251,6 @@ app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.get(['/maitre.html', '/master.html'], (req, res) => res.redirect('/'));
 app.get(/^\/joueur\d+\.html$/, (req, res) => res.redirect('/'));
 
-// Adresses reseau du serveur : pour que la page maitre donne un lien utilisable depuis un autre appareil.
-app.get('/api/server-info', (req, res) => {
-  res.json({ port: PORT, ips: getLocalIPs() });
-});
-
 // Creation d'un salon : code aleatoire, ou code choisi (3 a 10 lettres/chiffres).
 // reuse:true => on (re)prend un salon existant ou on le recree avec le meme code.
 app.post('/api/salons', (req, res) => {
@@ -296,7 +279,7 @@ salonApi.get('/', (req, res) => {
   const g = room.game;
   res.json({
     exists: true, code: room.code, started: g.started, spinning: g.spinning,
-    players: Object.values(g.players).map(p => ({ num: p.num, name: p.name, connected: p.connected }))
+    players: Object.values(g.players).filter(p => !p.removed).map(p => ({ num: p.num, name: p.name, connected: p.connected }))
   });
 });
 
@@ -421,6 +404,7 @@ io.on('connection', (socket) => {
     lastBets: {},
     connected: false,
     socketId: null,
+    removed: null,      // null | 'excluded' | 'left' : place definitivement liberee
     roundHistory: Array.isArray(p.history || p.roundHistory) ? (p.history || p.roundHistory).slice(0, 25) : []
   });
 
@@ -445,7 +429,7 @@ io.on('connection', (socket) => {
       savedAt: new Date().toISOString(),
       label: (label && label.trim()) || `Partie du ${new Date().toLocaleString('fr-FR')}`,
       gameHistory: game.history,
-      players: Object.values(game.players).map(p => ({
+      players: Object.values(game.players).filter(p => !p.removed).map(p => ({
         name: p.name,
         balance: p.balance,
         roundHistory: p.roundHistory || []
@@ -512,6 +496,10 @@ io.on('connection', (socket) => {
   socket.on('join-player', ({ num }) => {
     const game = room.game;
     const p = game.players[num];
+    if (p && p.removed) {
+      socket.emit(p.removed === 'excluded' ? 'excluded' : 'left-confirmed');
+      return;
+    }
     if (!game.started || !p) {
       socket.emit('join-error', { message: "La partie n'a pas encore commence. Attendez que le maitre du jeu demarre la partie." });
       return;
@@ -625,6 +613,64 @@ io.on('connection', (socket) => {
     broadcastState(room);
   });
 
+
+  // ---- Retrait definitif d'un joueur (exclusion par le maitre, ou depart volontaire) ----
+  // Les mises du tour sont remboursees, le solde et l'historique sont sauvegardes dans le salon
+  // (rechargeables plus tard via "Charger solde"), et la place n'est plus proposee.
+  function removePlayer(p, reason) {
+    p.balance += R.totalBetOf(p);
+    p.bets = {};
+    try {
+      ensureSalonDir(room.code);
+      fs.appendFileSync(saveFileOf(room.code), JSON.stringify({
+        name: p.name, balance: p.balance, history: (p.roundHistory || []).slice(0, 25)
+      }) + '\n');
+    } catch (e) { /* la sauvegarde du solde est facultative */ }
+    p.removed = reason;
+    p.connected = false;
+    const ps = io.sockets.sockets.get(p.socketId);
+    if (ps) ps.emit(reason === 'excluded' ? 'excluded' : 'left-confirmed');
+    p.socketId = null;
+  }
+
+  // ---- Maitre : renommer un joueur (nom valide cote serveur) ------------------------
+  socket.on('rename-player', ({ num, name }) => {
+    const game = room.game;
+    const p = game.players[num];
+    if (!p || p.removed) return;
+    const clean = String(name || '').replace(/\s+/g, ' ').trim();
+    if (!clean) { socket.emit('player-error', { message: 'Le nom ne peut pas etre vide.' }); return; }
+    if (clean.length > 20) { socket.emit('player-error', { message: 'Nom trop long (20 caracteres maximum).' }); return; }
+    const clash = Object.values(game.players).some(o => o !== p && !o.removed && o.name.toLowerCase() === clean.toLowerCase());
+    if (clash) { socket.emit('player-error', { message: `Le nom "${clean}" est deja pris par un autre joueur.` }); return; }
+    p.name = clean;
+    const ps = io.sockets.sockets.get(p.socketId);
+    if (ps) ps.emit('name-update', { name: clean });
+    socket.emit('player-renamed', { num, name: clean });
+    broadcastState(room);
+  });
+
+  // ---- Maitre : exclure definitivement un joueur (confirmation faite cote page) ------
+  socket.on('exclude-player', ({ num }) => {
+    const game = room.game;
+    const p = game.players[num];
+    if (!p || p.removed) return;
+    if (game.spinning) { socket.emit('player-error', { message: 'Attendez la fin du tirage en cours pour exclure un joueur.' }); return; }
+    removePlayer(p, 'excluded');
+    socket.emit('player-excluded', { num, name: p.name });
+    broadcastState(room);
+  });
+
+  // ---- Joueur : quitter definitivement la partie ----------------------------------------
+  socket.on('leave-game', () => {
+    const game = room.game;
+    const p = game.players[socket.data.playerNum];
+    if (!p || p.removed) return;
+    if (game.spinning) { socket.emit('bet-refused', { message: 'Attendez la fin du tirage pour quitter la partie.' }); return; }
+    removePlayer(p, 'left');
+    broadcastState(room);
+  });
+
   // ---- Maitre : lancer un tirage ------------------------------------------------------
   socket.on('spin-request', () => performSpin(room));
 
@@ -650,6 +696,5 @@ io.on('connection', (socket) => {
 server.listen(PORT, () => {
   console.log('\n  Casino Roulette lance !');
   console.log(`  Accueil (creer ou rejoindre un salon) : http://localhost:${PORT}/`);
-  for (const ip of getLocalIPs()) console.log(`  Depuis le reseau local                : http://${ip}:${PORT}/`);
   console.log('');
 });
