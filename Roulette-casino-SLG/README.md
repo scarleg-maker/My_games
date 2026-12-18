@@ -20,7 +20,7 @@ rejoindre un salon).
 
 ### Sous Windows
 
-Un raccourci `Lancer_Roulette.bat` est fourni : double-cliquez dessus pour
+Un raccourci `Lancer_Roulette-SLG.bat` est fourni : double-cliquez dessus pour
 installer les dependances (au premier lancement), demarrer le serveur et
 ouvrir automatiquement la page d'accueil dans le navigateur. Gardez la
 fenetre noire ouverte pendant la partie ; fermez-la pour arreter le serveur.

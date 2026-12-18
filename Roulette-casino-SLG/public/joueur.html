@@ -42,15 +42,18 @@
   .main-layout {
     max-width: 1720px; margin: 0 auto;
     display: grid;
-    grid-template-columns: 232px 1fr 190px;
+    grid-template-columns: 360px 1fr 190px;
     gap: 14px;
     align-items: start;
   }
 
   /* ---- left: history + hot/cold ---- */
   .left-col { display:flex; flex-direction:column; gap:12px; padding: 14px; }
-  .history-list { display:flex; flex-direction:row; gap:7px; overflow-x:auto; overflow-y:hidden; padding-bottom:6px; max-width:100%; }
-  .history-row { display:flex; flex-direction:column; align-items:center; gap:3px; font-family:'Barlow Condensed'; font-size:13px; color: var(--muted); flex-shrink:0; }
+  .left-split { display:flex; gap:14px; align-items:flex-start; }
+  .history-col { flex: 0 0 84px; }
+  .stats-col { flex: 1 1 0; min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .history-list { display:flex; flex-direction:column; gap:6px; overflow-y:auto; overflow-x:hidden; max-height: 82vh; padding-right:4px; }
+  .history-row { display:flex; flex-direction:row; align-items:center; gap:8px; font-family:'Barlow Condensed'; font-size:13px; color: var(--muted); flex-shrink:0; }
   .hotcold-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; padding:9px 8px;}
   .hotcold-panel { display:none; margin-top: 8px; font-size: 12px; }
   .hotcold-panel.show { display:block; }
@@ -82,7 +85,9 @@
 
   /* ---- center: wheel + table ---- */
   .center-col { display:flex; flex-direction:column; align-items:center; gap: 12px; }
-  .wheel-wrap.small { width:130px; height:130px; }
+  .wheel-wrap.small { width:260px; height:260px; }
+  .wheel-wrap.small .wheel-hub { width:52px; height:52px; box-shadow: 0 0 0 4px #0a1712, 0 4px 9px rgba(0,0,0,.6); }
+  .wheel-wrap.small .wheel-pointer { border-left-width:15px; border-right-width:15px; border-top-width:27px; top:-10px; }
 
   .table-felt {
     width:100%;
@@ -343,9 +348,13 @@
 <div class="main-layout">
   <!-- LEFT: history + hot/cold -->
   <div class="left-col card">
-    <h3 class="display" style="font-size:14px;">25 derniers</h3>
-    <hr class="gold-rule">
-    <div class="history-list" id="history-list"></div>
+   <div class="left-split">
+    <div class="history-col">
+      <h3 class="display" style="font-size:14px;">25 derniers</h3>
+      <hr class="gold-rule">
+      <div class="history-list" id="history-list"></div>
+    </div>
+    <div class="stats-col">
     <button class="btn-outline hotcold-btn" id="hotcold-btn">📊 Statistiques</button>
     <div class="hotcold-panel" id="hotcold-panel">
       <div class="hc-window" id="hc-window">Sur les 200 derniers tirages</div>
@@ -373,13 +382,15 @@
       <div class="stat-line"><span>Tiers 2 (13-24)</span><span id="stat-dozen2">--</span></div>
       <div class="stat-line"><span>Tiers 3 (25-36)</span><span id="stat-dozen3">--</span></div>
     </div>
+    </div>
+   </div>
   </div>
 
   <!-- CENTER: wheel + table -->
   <div class="center-col">
     <div class="wheel-wrap small">
       <div class="wheel-pointer"></div>
-      <canvas id="wheel-canvas-player" class="wheel-canvas" width="130" height="130"></canvas>
+      <canvas id="wheel-canvas-player" class="wheel-canvas" width="260" height="260"></canvas>
       <div class="wheel-hub"></div>
     </div>
 
