@@ -1,0 +1,23 @@
+MOTS-CROISES-SLG
+
+LANCER LE JEU
+  1. Installer Node.js (https://nodejs.org) si ce n'est pas déjà fait.
+  2. Windows : double-cliquer sur Lancer_Mots-croises-SLG.bat
+     Mac / Linux : dans le dossier, taper  node server.js
+  3. Ouvrir http://localhost:25000
+Les autres joueurs, sur le même Wi-Fi, scannent le QR code du salon
+(ou ouvrent l'adresse « réseau local » affichée dans la fenêtre noire).
+Si Windows demande d'autoriser Node.js sur le réseau, accepter pour le réseau privé.
+
+AJOUTER UN THÈME
+Copier un fichier du dossier themes/ (par ex. final-fantasy.json), le renommer
+et modifier son contenu :
+  { "nom": "Mon thème", "emoji": "🎬",
+    "mots": [ { "mot": "Exemple", "indice": "Sa définition" }, ... ] }
+Il faut au moins 30 mots de 3 à 13 lettres (accents, espaces et ponctuation
+sont ignorés dans la grille). Enregistrer en UTF-8. Le thème apparaît dans la
+liste dès qu'on recharge la page du salon.
+
+IMAGES
+Déposer les images dans images/<nom du fichier de thème>/ (ex. images/pokemon/25.png
+ou images/pokemon/pikachu.png). Elles apparaissent quand le mot est trouvé.

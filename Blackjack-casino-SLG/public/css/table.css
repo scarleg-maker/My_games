@@ -1,0 +1,213 @@
+/* ===========================================================================
+   Table de blackjack : cartes, croupier, sieges, jetons.
+   Partage par la page du maitre et l'ecran des joueurs (js/table.js).
+   La taille des cartes se regle avec --cw (largeur d'une carte).
+   =========================================================================== */
+
+.bj-table {
+  --cw: 64px;
+  position: relative;
+  width: 100%;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255,255,255,.07), transparent 55%),
+    radial-gradient(ellipse at 50% 0%, var(--felt-light), var(--felt) 72%);
+  border: 6px solid #3a2a10;
+  border-image: linear-gradient(180deg, var(--gold-bright), #8a6a24) 1;
+  padding: 16px 12px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  min-height: 380px;
+}
+
+/* ---------- cartes ---------- */
+.pcard {
+  width: var(--cw); height: calc(var(--cw) * 1.42);
+  border-radius: calc(var(--cw) * .11);
+  background: linear-gradient(160deg, #fffdf6, #f1e9d4);
+  border: 1px solid rgba(0,0,0,.28);
+  box-shadow: 0 3px 8px rgba(0,0,0,.5);
+  position: relative; flex: none;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-size: calc(var(--cw) * .3);
+  color: #1a1612;
+  user-select: none;
+}
+.pcard.red { color: #b3283a; }
+.pcard .cc { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: .9; }
+.pcard .cc b { font-weight: 700; font-size: 1em; }
+.pcard .cc i { font-style: normal; font-size: .82em; }
+.pcard .cc.tl { top: 5%; left: 8%; }
+.pcard .cc.br { bottom: 5%; right: 8%; transform: rotate(180deg); }
+.pcard .cc.mid {
+  inset: 0; flex-direction: row; justify-content: center; align-items: center;
+  font-size: calc(var(--cw) * .66); opacity: .92;
+}
+.pcard.back {
+  background:
+    repeating-linear-gradient(45deg, rgba(244,223,160,.28) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(244,223,160,.28) 0 2px, transparent 2px 7px),
+    linear-gradient(160deg, #a5293a, #5a1620);
+  border: calc(var(--cw) * .06) solid #fbf7ee;
+}
+.pcard.back .back-pattern {
+  position: absolute; inset: 14%; border: 1.5px solid rgba(244,223,160,.7); border-radius: 5px;
+}
+.hand-cards { display: flex; justify-content: center; align-items: flex-start; min-height: calc(var(--cw) * 1.42); }
+.hand-cards .pcard + .pcard { margin-left: calc(var(--cw) * -.56); }
+.dealer-zone .hand-cards .pcard + .pcard { margin-left: calc(var(--cw) * -.32); }
+.pcard.deal { animation: dealIn .45s cubic-bezier(.2,.9,.3,1) both; }
+.pcard.flip { animation: flipIn .5s ease both; }
+@keyframes dealIn {
+  from { transform: translate(70%, -170%) rotate(16deg) scale(.7); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes flipIn {
+  from { transform: rotateY(90deg) scale(1.05); }
+  to   { transform: none; }
+}
+
+/* ---------- croupier ---------- */
+.dealer-zone { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.zone-label {
+  font-family: 'Barlow Condensed'; letter-spacing: .18em; text-transform: uppercase;
+  font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px;
+}
+.dealer-zone .hand-cards { --cw: var(--dealer-cw, 64px); }
+.total-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 30px; padding: 1px 9px; border-radius: 999px;
+  background: rgba(0,0,0,.5); border: 1px solid var(--felt-line); color: var(--cream);
+  font-family: 'Barlow Condensed'; font-weight: 700; font-size: 16px; letter-spacing: .02em;
+}
+.total-badge.empty { visibility: hidden; }
+.total-badge.bust { background: #7c1f2b; border-color: #a5293a; }
+.total-badge.bj { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: #241a06; border-color: #8a6a24; }
+
+.table-notice {
+  text-align: center; min-height: 26px; line-height: 26px;
+  font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: .06em;
+  color: var(--gold-bright); font-size: 15px;
+}
+.table-notice.idle { color: rgba(244,223,160,.5); font-size: 12px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; }
+.table-rules {
+  text-align: center; font-family: 'Barlow Condensed'; font-size: 11px; letter-spacing: .22em;
+  text-transform: uppercase; color: rgba(244,223,160,.38); margin-top: -4px;
+}
+
+/* ---------- sieges ---------- */
+.seats { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px; }
+.seat {
+  background: rgba(0,0,0,.22);
+  border: 1px solid var(--felt-line);
+  border-radius: 12px;
+  padding: 8px 10px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-width: calc(var(--cw) * 1.5);
+  max-width: 100%;
+  transition: opacity .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.seat.me { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(216,178,92,.35); }
+.seat.out { opacity: .5; }
+.seat.turn { border-color: var(--gold-bright); box-shadow: 0 0 0 2px var(--gold-bright), 0 0 22px rgba(244,223,160,.35); animation: turnPulse 1.4s ease-in-out infinite; }
+@keyframes turnPulse { 50% { box-shadow: 0 0 0 2px var(--gold-bright), 0 0 32px rgba(244,223,160,.6); } }
+.seat-head {
+  display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center;
+  font-family: 'Barlow Condensed'; font-size: 14px; letter-spacing: .04em;
+}
+.seat-head .dot { width: 8px; height: 8px; border-radius: 50%; background: #7a2f2f; flex: none; }
+.seat-head .dot.on { background: #2fbf6a; box-shadow: 0 0 6px #2fbf6a; }
+.seat-name { font-weight: 700; color: var(--cream); max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-balance { color: var(--gold-bright); font-weight: 600; }
+.seat-net { font-family: 'Cinzel'; font-weight: 800; font-size: 15px; }
+.seat-net.pos { color: #5ee08a; }
+.seat-net.neg { color: #ff8d8d; }
+.seat-net.zero { color: var(--muted); }
+.seat-hands { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.hand { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 3px 4px 4px; border-radius: 8px; border: 1.5px solid transparent; }
+.hand.active { border-color: var(--gold-bright); background: rgba(244,223,160,.08); }
+.hand-meta { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; font-family: 'Barlow Condensed'; }
+.hand-bet {
+  min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold) 75%);
+  color: #241a06; border: 2px solid #241a06; font-weight: 800; font-size: 12px;
+  box-shadow: 0 2px 4px rgba(0,0,0,.5);
+}
+.result-badge {
+  font-weight: 800; font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 6px; color: #fff; white-space: nowrap;
+  animation: badgePop .35s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes badgePop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.result-badge.win { background: #1f8a52; }
+.result-badge.blackjack { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: #241a06; }
+.result-badge.lose, .result-badge.bust { background: #7c1f2b; }
+.result-badge.push { background: #5d6b64; }
+.seat-bet { min-height: 28px; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Barlow Condensed'; color: var(--muted); font-size: 13px; }
+.seat-bet .bet-stack {
+  min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold) 75%);
+  color: #241a06; border: 3px solid #241a06; font-weight: 800; font-size: 14px;
+  box-shadow: 0 3px 6px rgba(0,0,0,.5);
+  animation: badgePop .25s cubic-bezier(.2,1.4,.4,1) both;
+}
+.seat-bet:empty { display: none; }
+.seat-tag { font-family: 'Barlow Condensed'; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--gold-bright); }
+.seat-tag.ask { animation: tagBlink 1s ease-in-out infinite; }
+@keyframes tagBlink { 50% { opacity: .35; } }
+.turn-bar { width: 100%; height: 4px; border-radius: 2px; background: rgba(0,0,0,.35); overflow: hidden; display: none; }
+.seat.turn .turn-bar { display: block; }
+.turn-bar > i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #5ee08a, var(--gold-bright)); transform-origin: left; }
+.turn-bar.low > i { background: #ff6b6b; }
+
+/* vue joueur : mon siege en grand, les autres en compact */
+.bj-table.player-view .seats { gap: 8px; }
+.bj-table.player-view .seat:not(.me) { --cw: 34px; padding: 5px 7px 6px; order: 1; }
+.bj-table.player-view .seat:not(.me) .seat-head { font-size: 12px; }
+.bj-table.player-view .seat:not(.me) .hand-bet { transform: scale(.85); }
+.bj-table.player-view .seat:not(.me) .total-badge { font-size: 13px; min-width: 24px; padding: 0 6px; }
+.bj-table.player-view .seat.me { --cw: 62px; order: 2; flex: 1 1 100%; max-width: 440px; margin: 0 auto; }
+.bj-table.player-view { --dealer-cw: 58px; }
+
+/* vue maitre : taille des cartes selon le nombre de joueurs */
+.bj-table.density-l  { --cw: 78px; --dealer-cw: 78px; }
+.bj-table.density-m  { --cw: 60px; --dealer-cw: 70px; }
+.bj-table.density-s  { --cw: 46px; --dealer-cw: 62px; }
+.bj-table.density-xs { --cw: 34px; --dealer-cw: 54px; }
+
+@media (max-width: 600px) {
+  .bj-table { padding: 12px 8px 12px; min-height: 340px; }
+  .bj-table.player-view .seat.me { --cw: 54px; }
+  .bj-table.player-view { --dealer-cw: 50px; }
+  .seat-name { max-width: 9ch; }
+}
+
+/* ---------- jetons (barre de mise des joueurs) ---------- */
+.chip {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed'; font-weight: 700; font-size: 16px;
+  border: 3px dashed rgba(255,255,255,.55); color: #fff; cursor: pointer; flex: none;
+  box-shadow: 0 4px 8px rgba(0,0,0,.4); transition: transform .1s ease, filter .2s ease;
+  user-select: none;
+}
+.chip:hover { transform: translateY(-3px); }
+.chip:active { transform: translateY(1px) scale(.95); }
+.chip.off { filter: grayscale(.9) brightness(.6); cursor: not-allowed; transform: none; }
+.chip[data-v="1"]   { background: #2f5fb3; }
+.chip[data-v="5"]   { background: #a5293a; }
+.chip[data-v="10"]  { background: #7a3fa5; }
+.chip[data-v="25"]  { background: #3f8a4c; }
+.chip[data-v="50"]  { background: #c07a1f; }
+.chip[data-v="100"] { background: #161310; border-color: var(--gold); }
+
+/* ---------- barre de score / historique du croupier ---------- */
+.shoe-meter { height: 8px; border-radius: 4px; background: rgba(0,0,0,.4); overflow: hidden; border: 1px solid var(--felt-line); }
+.shoe-meter > i { display: block; height: 100%; background: linear-gradient(90deg, #4a90d9, #3fae6b); transition: width .4s ease; }
+.shoe-meter.low > i { background: linear-gradient(90deg, #e0902f, #c0392b); }
+.bar-row { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 8px; font-family: 'Barlow Condensed'; font-size: 14px; color: var(--muted); margin: 5px 0; }
+.bar-row .bar { height: 10px; border-radius: 5px; background: rgba(0,0,0,.35); overflow: hidden; }
+.bar-row .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #3fae6b, #7be3a0); border-radius: 5px; transition: width .4s ease; }
+.bar-row.bust .bar > i { background: linear-gradient(90deg, #a5293a, #e07a86); }
+.bar-row.bj .bar > i { background: linear-gradient(90deg, #a1791f, var(--gold-bright)); }
+.bar-row b { color: var(--gold-bright); text-align: right; font-weight: 700; }

@@ -1,0 +1,9 @@
+{
+  "name": "mots-croises-slg",
+  "version": "1.0.0",
+  "description": "Mots croisés chronométrés, en solo ou à plusieurs",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "license": "UNLICENSED",
+  "private": true
+}

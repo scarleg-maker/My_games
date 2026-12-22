@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maitre du Jeu — Blackjack-casino-SLG</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/table.css">
+<style>
+  body { padding: 28px 20px 60px; }
+  .wrap { max-width: 1400px; margin: 0 auto; }
+  header.top { text-align: center; margin-bottom: 26px; }
+  header.top .display { font-size: 34px; }
+  header.top .sub { color: var(--muted); font-family:'Barlow Condensed'; letter-spacing:.15em; text-transform:uppercase; font-size:13px; margin-top:6px;}
+  .server-ip-badge { margin-top: 16px; }
+  .invite {
+    display:inline-flex; align-items:center; gap:18px; text-align:left; max-width: 100%;
+    background: rgba(0,0,0,.28); border:1px solid var(--felt-line); border-radius:12px;
+    padding: 12px 18px; font-family:'Barlow Condensed'; font-size:14px; color:var(--muted);
+  }
+  .invite .qr { flex:none; width:120px; height:120px; border-radius:8px; overflow:hidden; background:#fff; padding:4px; }
+  .invite-text { min-width: 0; }
+  .invite-code { font-size: 15px; letter-spacing:.12em; text-transform:uppercase; }
+  .invite-code b { font-family:'Cinzel'; font-size: 28px; color: var(--gold-bright); letter-spacing:.12em; margin-left:6px; }
+  .invite-help { margin: 4px 0 6px; max-width: 30rem; line-height:1.35; }
+  .invite-url { word-break: break-all; }
+  .invite-url code { color: var(--gold-bright); font-size: 13px; }
+  .invite-home { display:inline-block; margin-top:6px; color: var(--muted); font-size:12px; }
+  .server-ip-badge .copy-ip-btn { background:none; color:var(--muted); font-size:11px; text-decoration:underline; cursor:pointer; }
+  .noroom-banner { border-color:#a5293a; background: linear-gradient(180deg, rgba(124,31,43,.5), rgba(60,16,22,.6)); margin-bottom: 20px; text-align:center; }
+  .noroom-banner p { margin: 0 0 14px; line-height:1.5; }
+
+  .setup-row { display: grid; grid-template-columns: 40px 1fr 140px 130px; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .setup-row .num-badge {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold) 75%);
+    color: #241a06; font-weight: 800; display:flex; align-items:center; justify-content:center;
+    font-family:'Barlow Condensed'; font-size: 15px;
+  }
+  input[type="text"], input[type="number"] {
+    background: rgba(0,0,0,.28); border: 1px solid var(--felt-line); color: var(--cream);
+    padding: 10px 12px; border-radius: 8px; font-family: 'Manrope'; font-size: 15px; width: 100%;
+  }
+  input:focus, select:focus { outline: 1.5px solid var(--gold); }
+  select { background: rgba(0,0,0,.28); border:1px solid var(--felt-line); color:var(--cream); padding:6px 8px; border-radius:6px; font-family:'Manrope'; font-size:13px; }
+  select option { background: #0f3a6e; }
+
+  .players-count { display:flex; align-items:center; gap:14px; margin-bottom: 22px; flex-wrap: wrap; }
+  .players-count input { width: 90px; text-align:center; font-weight:700; }
+  .actions-row { display:flex; justify-content:center; gap:14px; margin-top: 22px; }
+  .hidden { display:none !important; }
+
+  .party-item { display:flex; align-items:center; justify-content:space-between; gap:14px; background: rgba(0,0,0,.25); border-radius: 8px; padding: 12px 14px; margin-bottom: 9px; }
+  .party-item .party-info { font-family:'Barlow Condensed'; }
+  .party-item .party-label { font-size: 15px; color: var(--cream); font-weight:600; }
+  .party-item .party-meta { font-size: 12px; color: var(--muted); margin-top:2px; }
+  .party-item .btn-group { display:flex; gap:8px; flex-shrink:0; }
+  .btn-danger { background: transparent; border: 1.5px solid #a5293a; color: #e07a86; padding: 9px 16px; border-radius: 8px; font-weight:700; font-size:13px; letter-spacing:.02em; font-family:'Manrope'; }
+  .btn-danger:hover { background: rgba(165,41,58,.18); }
+
+  .save-game-box, .add-player-box { display:flex; gap:10px; align-items:center; justify-content:center; margin-top: 14px; flex-wrap:wrap; }
+  .add-player-box { margin-top: 20px; }
+  .save-game-box input { width: 220px; }
+  .add-player-box input[type="text"] { width: 160px; }
+  .add-player-box input[type="number"] { width: 130px; }
+
+  #dashboard-screen { display:none; }
+  .dash-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+  .center-col { display:flex; flex-direction:column; gap:22px; min-width:0; }
+  .table-card { padding: 14px; }
+  .table-card .bj-table { min-height: 460px; }
+  .players-table { width:100%; border-collapse: collapse; margin-top: 10px;}
+  .players-table th { text-align:left; font-family:'Barlow Condensed'; letter-spacing:.08em; text-transform:uppercase; font-size: 12px; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--felt-line); }
+  .players-table td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.04); font-size:15px; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:6px; }
+  .dot.on { background:#2fbf6a; box-shadow:0 0 6px #2fbf6a; }
+  .dot.off { background:#7a2f2f; }
+  tr.bankrupt td { color: #e0736f; }
+  .mini-btn { background: rgba(255,255,255,.08); border:1px solid var(--felt-line); color: var(--cream); border-radius:6px; padding:2px 8px; font-size:12px; cursor:pointer; margin-left:4px; }
+  .mini-btn:hover { background: rgba(255,255,255,.16); }
+  .mini-btn.ok { border-color:#3fae6b; color:#7be3a0; }
+  .mini-btn.danger { border-color:#a5293a; color:#ff8d8d; }
+  .rename-input { width: 130px; padding:4px 6px; font-size:14px; }
+  .exclude-cell { margin-top:6px; font-size:12px; }
+  .exclude-confirm { color:#ff8d8d; }
+  .recharge-cell { display:flex; gap:6px; align-items:center; }
+  .recharge-cell input { width: 64px; padding: 6px 8px; font-size: 13px; }
+  .recharge-cell button { background: linear-gradient(180deg, var(--gold-bright), var(--gold) 70%); color:#241a06; font-weight:700; font-size:12px; padding:7px 10px; border-radius:6px; white-space: nowrap; }
+  .load-hint { font-size: 11px; color: var(--muted); margin-top: -4px; margin-bottom: 6px; font-family:'Barlow Condensed'; grid-column: 1 / -1; }
+
+  .links-box { max-height: 190px; overflow-y:auto; margin-top:10px; }
+  .link-item { display:flex; align-items:center; justify-content:space-between; background: rgba(0,0,0,.25); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; font-family:'Barlow Condensed'; font-size: 14px; }
+  .link-item a { color: var(--gold-bright); text-decoration:none; }
+  .link-item button { background:none; color:var(--muted); font-size:12px; text-decoration:underline; }
+
+  .history-strip { display:flex; gap:7px; flex-wrap:wrap; margin-top: 4px; justify-content:center; }
+  .history-chip.sm { width: 30px; height: 30px; font-size: 13px; }
+  .spin-zone { display:flex; flex-direction: column; align-items:stretch; gap: 14px; }
+  .status-line { font-family:'Barlow Condensed'; letter-spacing:.08em; text-transform:uppercase; color: var(--muted); font-size: 13px; text-align:center; min-height: 32px; }
+  .deal-btn { width:100%; padding: 16px 20px; font-size: 17px; }
+  .field-row { display:flex; align-items:center; justify-content:space-between; gap:10px; font-family:'Barlow Condensed'; text-transform:uppercase; letter-spacing:.05em; font-size:13px; color:var(--cream); }
+  .auto-toggle { display:flex; align-items:center; gap:7px; cursor:pointer; }
+  .auto-toggle input { width:16px; height:16px; accent-color: var(--gold); cursor:pointer; }
+  .auto-countdown { text-align:center; font-family:'Barlow Condensed'; letter-spacing:.05em; color: var(--gold-bright); font-size: 13px; }
+  .shoe-line { display:flex; justify-content:space-between; font-family:'Barlow Condensed'; font-size:13px; color:var(--muted); margin-bottom:5px; letter-spacing:.04em; text-transform:uppercase; }
+  .hc-window { font-family:'Barlow Condensed'; color:var(--muted); font-style:italic; font-size:12px; margin-bottom:8px; }
+  .hc-tag { font-family:'Barlow Condensed'; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-size:11px; margin-top:14px; margin-bottom:4px; }
+  .stat-line { display:flex; justify-content:space-between; align-items:center; font-family:'Barlow Condensed'; font-size:15px; color:var(--muted); padding:4px 0; border-bottom:1px dashed rgba(255,255,255,.08); }
+  .stat-line span:last-child { color:var(--gold-bright); font-weight:700; }
+
+  @media (max-width: 1150px) {
+    .dash-grid { grid-template-columns: minmax(0, 1fr); }
+    .setup-row { grid-template-columns: 36px 1fr 100px; }
+    .setup-row .p-load { grid-column: 2 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="display" style="font-size:14px; letter-spacing:.3em; color:var(--gold);">CASINO ROYAL</div>
+    <h1 class="display">Table du Maitre de Jeu</h1>
+    <div class="sub">Blackjack — Simulation multi-joueurs</div>
+    <div class="server-ip-badge" id="server-ip-badge"></div>
+  </header>
+
+  <section id="noroom-banner" class="card noroom-banner hidden">
+    <p id="noroom-text"></p>
+    <button class="btn" id="recreate-btn">Recreer le salon avec le meme code</button>
+  </section>
+
+  <!-- ===================== REPRENDRE UNE PARTIE ===================== -->
+  <section id="resume-screen" class="card hidden">
+    <h2 class="display" style="font-size:20px;">Reprendre une partie sauvegardee</h2>
+    <hr class="gold-rule">
+    <div id="parties-list"></div>
+  </section>
+
+  <!-- ===================== SOLDES SAUVEGARDES ===================== -->
+  <section id="soldes-screen" class="card hidden">
+    <h2 class="display" style="font-size:20px;">Soldes joueurs sauvegardes</h2>
+    <hr class="gold-rule">
+    <div id="soldes-list"></div>
+  </section>
+
+  <!-- ===================== CONFIGURATION ===================== -->
+  <section id="setup-screen" class="card">
+    <h2 class="display" style="font-size:20px;">1. Composez la table</h2>
+    <hr class="gold-rule">
+    <div class="players-count">
+      <label style="font-family:'Barlow Condensed'; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-size:13px;">Nombre de joueurs</label>
+      <input type="number" id="player-count" min="1" max="30" value="2">
+      <button class="btn-outline" id="generate-rows-btn">Generer</button>
+    </div>
+    <div id="players-form"></div>
+    <div class="actions-row">
+      <button class="btn" id="start-game-btn">Demarrer la partie</button>
+    </div>
+  </section>
+
+  <!-- ===================== TABLEAU DE BORD ===================== -->
+  <section id="dashboard-screen">
+    <div class="dash-grid">
+      <!-- gauche : commandes de la table -->
+      <div class="card spin-zone">
+        <div class="status-line" id="status-line">Placez vos mises</div>
+        <button class="btn deal-btn" id="deal-btn">Distribuer les cartes</button>
+
+        <div class="field-row">
+          <label class="auto-toggle"><input type="checkbox" id="auto-mode-checkbox"><span>Mode automatique</span></label>
+          <select id="auto-interval-select">
+            <option value="10">10 s</option>
+            <option value="20" selected>20 s</option>
+            <option value="30">30 s</option>
+          </select>
+        </div>
+        <div class="auto-countdown hidden" id="auto-countdown">Distribution automatique dans <span id="auto-countdown-value">--</span>s</div>
+        <div class="field-row">
+          <span>Temps par decision</span>
+          <select id="turn-time-select">
+            <option value="15">15 s</option>
+            <option value="20" selected>20 s</option>
+            <option value="30">30 s</option>
+            <option value="45">45 s</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="shoe-line"><span>Sabot</span><span id="shoe-text">--</span></div>
+          <div class="shoe-meter" id="shoe-meter"><i style="width:100%"></i></div>
+        </div>
+
+        <div>
+          <div class="hc-tag" style="margin-top:4px;">25 derniers scores du croupier</div>
+          <div class="history-strip" id="history-strip"></div>
+        </div>
+      </div>
+
+      <!-- centre : la table + gestion des joueurs -->
+      <div class="center-col">
+        <div class="card table-card"><div id="bj-table"></div></div>
+
+        <div class="card">
+          <h2 class="display" style="font-size:18px;">Joueurs a la table</h2>
+          <hr class="gold-rule">
+          <table class="players-table">
+            <thead><tr><th></th><th>Nom</th><th>Solde</th><th>Mise</th><th>Recharger</th></tr></thead>
+            <tbody id="players-tbody"></tbody>
+          </table>
+
+          <div class="add-player-box">
+            <input type="text" id="add-player-name" placeholder="Nom du nouveau joueur">
+            <input type="number" id="add-player-balance" placeholder="Mise de depart" value="100" min="0">
+            <button class="btn-outline" id="add-player-load-btn">Charger solde</button>
+            <button class="btn-outline" id="add-player-btn">+ Ajouter un joueur</button>
+          </div>
+          <div class="load-hint" id="add-player-hint" style="text-align:center;"></div>
+
+          <div class="save-game-box">
+            <input type="text" id="save-label-input" placeholder="Nom de la sauvegarde (optionnel)">
+            <button class="btn-outline" id="save-game-btn">💾 Sauvegarder la partie</button>
+          </div>
+          <div class="load-hint" id="save-game-hint" style="text-align:center;"></div>
+
+          <h2 class="display" style="font-size:18px; margin-top:22px;">Liens des ecrans joueurs</h2>
+          <hr class="gold-rule">
+          <div class="links-box" id="links-box"></div>
+        </div>
+      </div>
+
+      <!-- droite : statistiques -->
+      <div class="card">
+        <h2 class="display" style="font-size:18px;">Statistiques</h2>
+        <hr class="gold-rule">
+        <div class="hc-window" id="hc-window">Sur les 0 dernieres manches</div>
+
+        <div class="hc-tag" style="margin-top:0;">Score final du croupier</div>
+        <div id="dealer-bars"></div>
+
+        <div class="hc-tag">Mains des joueurs</div>
+        <div class="stat-line"><span>Gagnees</span><span id="stat-win">--</span></div>
+        <div class="stat-line"><span>Perdues</span><span id="stat-lose">--</span></div>
+        <div class="stat-line"><span>Egalites</span><span id="stat-push">--</span></div>
+        <div class="stat-line"><span>Blackjacks</span><span id="stat-bj">--</span></div>
+
+        <div class="hc-tag">Bareme</div>
+        <div class="stat-line"><span>Victoire</span><span>1 pour 1</span></div>
+        <div class="stat-line"><span>Blackjack</span><span>3 pour 2</span></div>
+        <div class="stat-line"><span>Assurance</span><span>2 pour 1</span></div>
+        <div class="stat-line"><span>Mise min. / max.</span><span id="limits">--</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/lib/qrcode.js"></script>
+<script src="/js/blackjack.js"></script>
+<script src="/js/salon.js"></script>
+<script src="/js/table.js"></script>
+<script src="/js/master.js"></script>
+</body>
+</html>
