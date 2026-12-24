@@ -44,14 +44,19 @@ fenetre noire ouverte pendant la partie.
 4. **Chaque manche** :
    1. *Mises* — chaque joueur touche des jetons (1, 5, 10, 25, 50, 100 €) :
       ils s'additionnent. "Effacer" retire la mise, "Mise similaire" repose
-      celle de la manche precedente. Mise maximale : 500 €. Un joueur qui ne
-      mise pas regarde la manche.
+      celle de la manche precedente. Mise maximale : 500 €. Le bouton
+      **All-in** mise tout le solde, centimes compris (ex. 0,50 €) ; il n'est
+      pas limite par le plafond de 500 €. Un joueur qui ne mise pas regarde
+      la manche.
    2. Le maitre clique sur **Distribuer les cartes** (ou le mode automatique
       le fait tout seul).
    3. *Assurance* — si le croupier montre un As, chaque joueur peut s'assurer
       (la moitie de sa mise, payee 2 pour 1 si le croupier a Blackjack).
-   4. *Jeu* — chacun son tour (le siege actif est entoure d'or, avec un
-      minuteur) : **Tirer**, **Rester**, **Doubler**, **Separer**.
+   4. *Jeu* — le maitre choisit l'**Ordre de jeu** (applique a la manche
+      suivante) : **Tous ensemble** (defaut : tout le monde joue en meme temps,
+      pas d'attente) ou **Chacun son tour** (ordre des sieges, comme dans un
+      vrai casino ; les joueurs en attente voient combien passent avant eux).
+      Chaque siege actif est entoure d'or, avec un minuteur : **Tirer**, **Rester**, **Doubler**, **Separer**.
       Raccourcis clavier : `H`, `S`, `D`, `P`.
    5. *Croupier* — il retourne sa carte cachee et tire jusqu'a 17 ; il reste
       sur tous les 17 (y compris 17 "souple").

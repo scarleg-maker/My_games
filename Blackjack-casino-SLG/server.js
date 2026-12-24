@@ -65,7 +65,9 @@ function newGame() {
     shoe: [],
     shoeTotal: 0,
     notice: '',        // message ponctuel affiche au centre de la table
-    turn: null,        // { num, hand, endsAt, totalMs }
+    turns: new Map(),  // num -> { num, hand, endsAt, totalMs, wake } : joueurs dont c'est le moment de decider
+    wakers: new Set(), // fonctions de reveil de toutes les attentes en cours (pour arreter une partie remplacee)
+    playMode: 'simultaneous',   // simultaneous : tous jouent en meme temps | sequential : chacun son tour
     insurance: null,   // { pending: Set(num), endsAt }
     history: [],       // une entree par manche (croupier), la plus recente en premier (200 max)
     wake: null,        // reveille la manche en attente d'une action
@@ -81,7 +83,7 @@ const socketCount = code => { const s = io.sockets.adapter.rooms.get(code); retu
 
 function killGame(game) {
   game.dead = true;
-  if (game.wake) game.wake();
+  [...game.wakers].forEach(w => w());
 }
 function destroyRoom(room) {
   room.destroyed = true;
@@ -179,15 +181,15 @@ function publicState(room) {
       totalBet: betOf(p),
       historyCount: (p.roundHistory || []).length
     })),
-    turn: game.turn ? {
-      num: game.turn.num, hand: game.turn.hand,
-      remainingMs: Math.max(0, game.turn.endsAt - now), totalMs: game.turn.totalMs,
-      actions: (() => {
-        const p = game.players[game.turn.num];
-        const h = p && p.hands[game.turn.hand];
-        return h ? BJ.allowedActions(h, p.hands.length, p.balance) : [];
-      })()
-    } : null,
+    turns: [...game.turns.values()].map(t => {
+      const p = game.players[t.num];
+      const h = p && p.hands[t.hand];
+      return {
+        num: t.num, hand: t.hand,
+        remainingMs: Math.max(0, t.endsAt - now), totalMs: t.totalMs,
+        actions: h ? BJ.allowedActions(h, p.hands.length, p.balance) : []
+      };
+    }),
     insurance: game.insurance ? {
       pending: [...game.insurance.pending],
       remainingMs: Math.max(0, game.insurance.endsAt - now),
@@ -206,6 +208,7 @@ function autoState(room) {
     autoMode: game.autoMode,
     autoIntervalSec: game.autoIntervalSec,
     turnSec: game.turnSec,
+    playMode: game.playMode,
     nextDealAt: game.nextDealAt,
     remainingMs: game.nextDealAt ? Math.max(0, game.nextDealAt - Date.now()) : null   // independant de l'horloge du client
   };
@@ -263,10 +266,15 @@ async function pause(room, game, ms) {
   if (game.dead || room.destroyed) throw ABORT;
 }
 // Attend une action (wake) ou la fin du delai. true = reveille, false = delai ecoule
-function waitFor(room, game, ms) {
+// owner : objet dont on remplit .wake (par defaut la partie ; pour un joueur, son tour)
+function waitFor(room, game, ms, owner) {
+  owner = owner || game;
   return new Promise(resolve => {
-    const t = setTimeout(() => { game.wake = null; resolve(false); }, ms);
-    game.wake = () => { clearTimeout(t); game.wake = null; resolve(true); };
+    const done = v => { clearTimeout(t); game.wakers.delete(wake); owner.wake = null; resolve(v); };
+    const t = setTimeout(() => done(false), ms);
+    const wake = () => done(true);
+    owner.wake = wake;
+    game.wakers.add(wake);
   }).then(v => { if (game.dead || room.destroyed) throw ABORT; return v; });
 }
 
@@ -308,7 +316,7 @@ async function runRound(room, game) {
   }
   game.dealer = { cards: [], holeHidden: true };
   game.insurance = null;
-  game.turn = null;
+  game.turns.clear();
   livePlayers(game).forEach(p => {
     p.roundNet = null;
     p.insurance = 0;
@@ -366,19 +374,28 @@ async function runRound(room, game) {
   if (!dealerBJ) {
     game.phase = 'playing';
     broadcastState(room);
-    for (const p of seated) {
-      for (let hi = 0; hi < p.hands.length; hi++) {   // la liste grandit en cas de separation
+    // Un joueur joue toutes ses mains (la liste grandit en cas de separation).
+    const playPlayer = async (p) => {
+      for (let hi = 0; hi < p.hands.length; hi++) {
         const hand = p.hands[hi];
         while (!hand.done) {
           const ms = p.connected ? game.turnSec * 1000 : OFFLINE_TURN_MS;
-          game.turn = { num: p.num, hand: hi, endsAt: Date.now() + ms, totalMs: ms };
+          const turn = { num: p.num, hand: hi, endsAt: Date.now() + ms, totalMs: ms, wake: null };
+          game.turns.set(p.num, turn);
           broadcastState(room);
-          const acted = await waitFor(room, game, ms);
+          const acted = await waitFor(room, game, ms, turn);
           if (!acted && !hand.done) hand.done = true;    // delai ecoule : le joueur reste
         }
       }
+      game.turns.delete(p.num);
+      broadcastState(room);
+    };
+    if (game.playMode === 'simultaneous') {
+      await Promise.all(seated.filter(p => p.hands.some(h => !h.done)).map(playPlayer));   // tout le monde en meme temps
+    } else {
+      for (const p of seated) await playPlayer(p);                                          // chacun son tour, dans l'ordre des sieges
     }
-    game.turn = null;
+    game.turns.clear();
   }
 
   // ---- 6. le croupier joue ---------------------------------------------------------------
@@ -811,6 +828,15 @@ io.on('connection', (socket) => {
     afterBet(p);
   });
 
+  // ---- Joueur : All-in = tout son solde, centimes compris (hors plafond de mise) ----------
+  socket.on('all-in', () => {
+    const p = myPlayer();
+    if (!canBet(p) || !(p.balance > 0)) return;
+    p.bet += p.balance;
+    p.balance = 0;
+    afterBet(p);
+  });
+
   // ---- Joueur : retirer sa mise ----------------------------------------------------------------
   socket.on('clear-bet', () => {
     const p = myPlayer();
@@ -841,8 +867,9 @@ io.on('connection', (socket) => {
   socket.on('player-action', ({ action }) => {
     const game = room.game;
     const p = myPlayer();
-    if (!p || game.phase !== 'playing' || !game.turn || game.turn.num !== p.num) return;
-    const hi = game.turn.hand;
+    const turn = p && game.turns.get(p.num);
+    if (!p || game.phase !== 'playing' || !turn) return;
+    const hi = turn.hand;
     const hand = p.hands[hi];
     if (!hand || hand.done) return;
     if (!BJ.allowedActions(hand, p.hands.length, p.balance).includes(action)) {
@@ -852,7 +879,7 @@ io.on('connection', (socket) => {
     applyAction(game, p, hi, action);
     socket.emit('balance-update', { balance: p.balance });
     broadcastState(room);
-    if (game.wake) game.wake();
+    if (turn.wake) turn.wake();
   });
 
   // ---- Joueur : sauvegarder solde + historique dans le salon et quitter -------------------------------
@@ -955,6 +982,14 @@ io.on('connection', (socket) => {
     const iv = Number(interval);
     if ([10, 20, 30].includes(iv)) game.autoIntervalSec = iv;
     scheduleAutoDeal(room);
+  });
+
+  // ---- Maitre : ordre de jeu (tous en meme temps, ou chacun son tour) -------------------------
+  socket.on('set-play-mode', ({ mode }) => {
+    const game = room.game;
+    if (!game.started || !['simultaneous', 'sequential'].includes(mode)) return;
+    game.playMode = mode;          // s'applique a partir de la prochaine manche
+    broadcastAutoState(room);
   });
 
   // ---- Maitre : temps de reflexion des joueurs ----------------------------------------------------
